@@ -1,6 +1,6 @@
 const CACHE_NAME = 'murder-qg-cache-v1';
 const ASSETS = [
-  'murder_party.html',
+  'index.html',
   'manifest.json',
   'icon-192.png',
   'icon-512.png'
@@ -32,7 +32,7 @@ self.addEventListener('notificationclick', (event) => {
       if (clientList.length > 0) {
         return clientList[0].focus();
       }
-      return clients.openWindow('murder_party.html');
+      return clients.openWindow('index.html');
     })
   );
 });
