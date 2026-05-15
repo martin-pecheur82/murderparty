@@ -1,0 +1,33 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: ["main"] # ou la branche que tu utilises
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Si tu utilises Jekyll (par défaut pour GitHub Pages)
+      - name: Build with Jekyll
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./
+          destination: ./_site
+
+      # Si tu utilises un autre générateur de site statique (ex: Hugo)
+      # - name: Install Hugo
+      #   run: sudo apt-get install -y hugo
+      # - name: Build with Hugo
+      #   run: hugo
+
+      - name: Deploy to GitHub Pages
+        uses: actions/deploy-pages@v3
