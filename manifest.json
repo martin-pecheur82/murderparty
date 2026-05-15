@@ -1,24 +1,24 @@
 {
-  "short_name": "MurderQG",
-  "name": "Murder Party",
+  "name": "Murder Party - Système Global",
+  "short_name": "MurderParty",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0a0a",
+  "theme_color": "#0a0a0a",
+  "description": "Système de gestion pour Murder Party",
   "icons": [
     {
-      "src": "icon-192.png",
-      "type": "image/png",
+      "src": "icon-192x192.png",
       "sizes": "192x192",
-      "purpose": "any maskable"
+      "type": "image/png"
     },
     {
-      "src": "icon-512.png",
-      "type": "image/png",
+      "src": "icon-512x512.png",
       "sizes": "512x512",
-      "purpose": "any maskable"
+      "type": "image/png"
     }
   ],
-  "start_url": "https://november-echo-oscar.github.io/murderparty/",
-  "background_color": "#0a0a0a",
-  "display": "standalone",
-  "scope": "./",
-  "theme_color": "#b91c1c",
-  "description": "Système de communication sécurisé pour Murder Party."
+  "permissions": [
+    "camera"
+  ]
 }
