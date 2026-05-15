@@ -13,8 +13,8 @@
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-storage-compat.js"></script>
 
-    <!-- ZXing pour QR Code -->
-    <script src="https://unpkg.com/@zxing/library@latest"></script>
+    <!-- jsQR pour le lecteur QR (plus fiable que ZXing) -->
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 
     <style>
         :root {
@@ -254,17 +254,40 @@
             transition: width 15s linear;
         }
 
-        #qr-video-container {
-            position: relative;
+        /* Style pour le lecteur QR */
+        #qr-reader {
             width: 100%;
             max-width: 300px;
             margin: 0 auto;
+            position: relative;
         }
 
         #qr-video {
             width: 100%;
             height: auto;
             border-radius: 4px;
+            background: #000;
+        }
+
+        #qr-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+        }
+
+        #qr-result {
+            margin-top: 1rem;
+            text-align: center;
+            word-break: break-all;
+        }
+
+        #qr-result a {
+            color: var(--color-blue);
+            text-decoration: underline;
+            cursor: pointer;
         }
 
         .clue-item {
@@ -747,8 +770,9 @@
                         Arrêter
                     </button>
                 </div>
-                <div id="qr-video-container" class="hidden relative w-full h-64 bg-black rounded border-2 border-blue-700">
-                    <video id="qr-video" class="w-full h-full object-cover rounded" playsinline></video>
+                <div id="qr-reader" class="hidden">
+                    <video id="qr-video" autoplay playsinline></video>
+                    <canvas id="qr-canvas" class="hidden"></canvas>
                 </div>
                 <div id="qr-result" class="mt-4 text-xs text-green-400 italic min-h-[20px]"></div>
             </div>
@@ -984,7 +1008,6 @@
         let currentTab = 'game';
         let revealTimeout = null;
         let currentAgentId = null;
-        let qrCodeReader = null;
         let messagingEnabled = true;
         let userClues = [];
         let alarmPlayed = false;
@@ -993,6 +1016,7 @@
         let leakedFiles = [];
         let allUploadedFiles = [];
         let cameraStream = null;
+        let qrAnimationFrameId = null;
 
         // ======================
         // FONCTIONS UTILITAIRES
@@ -1112,13 +1136,12 @@
         }
 
         // ======================
-        // GESTION DE LA FUITE DE DONNÉES (CORRIGÉE)
+        // GESTION DE LA FUITE DE DONNÉES
         // ======================
         function updateDataLeakStatus() {
             const leakContainer = document.getElementById('leaked-files-container');
             const leakNotification = document.getElementById('data-leak-notification');
 
-            // Affiche la notification PLEIN ÉCRAN uniquement si l'admin a activé la fuite
             if (dataLeakEnabled) {
                 leakNotification.classList.remove('hidden');
                 leakContainer.classList.add('visible');
@@ -1128,7 +1151,6 @@
                 leakContainer.classList.remove('visible');
             }
 
-            // Sauvegarde dans Firestore
             if (currentUser && currentUser.uid === ADMIN_UID) {
                 getPublicRef('game').doc('settings').set({
                     dataLeakEnabled,
@@ -1236,7 +1258,7 @@
         }
 
         // ======================
-        // LECTEUR QR CODE (FONCTIONNEL)
+        // LECTEUR QR CODE (FONCTIONNEL AVEC jsQR)
         // ======================
         function showCameraModal() {
             document.getElementById('camera-modal').classList.remove('hidden');
@@ -1248,70 +1270,88 @@
 
         async function startQRScanner() {
             const video = document.getElementById('qr-video');
+            const canvas = document.getElementById('qr-canvas');
             const resultDiv = document.getElementById('qr-result');
-            const startBtn = document.getElementById('start-qr-btn');
-            const stopBtn = document.getElementById('stop-qr-btn');
-            const videoContainer = document.getElementById('qr-video-container');
+            const qrReader = document.getElementById('qr-reader');
 
             try {
-                // Vérifie si l'API est disponible
-                if (!navigator.mediaDevices || !window.ZXing) {
-                    resultDiv.textContent = "Lecteur QR non supporté sur cet appareil.";
-                    startBtn.disabled = true;
-                    return;
-                }
+                // Arrêter le scan précédent si en cours
+                stopQRScanner();
 
-                // Demande l'accès à la caméra
+                // Demander l'accès à la caméra
                 const stream = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: 'environment' } // Caméra arrière par défaut
+                    video: { facingMode: 'environment' } // Caméra arrière
                 });
 
                 cameraStream = stream;
                 video.srcObject = stream;
                 video.play();
 
-                startBtn.classList.add('hidden');
-                stopBtn.classList.remove('hidden');
-                videoContainer.classList.remove('hidden');
+                // Afficher le lecteur
+                qrReader.classList.remove('hidden');
+                document.getElementById('start-qr-btn').classList.add('hidden');
+                document.getElementById('stop-qr-btn').classList.remove('hidden');
                 resultDiv.textContent = "Scannez un QR code...";
 
-                // Initialise le lecteur ZXing
-                qrCodeReader = new ZXing.BrowserQRCodeReader();
-                await qrCodeReader.decodeFromVideoDevice(
-                    undefined,
-                    video,
-                    (result, error) => {
-                        if (result) {
-                            resultDiv.textContent = `Indice détecté : ${result.text}`;
-                            addClue(result.text);
-                            stopQRCodeReader();
-                        }
-                        if (error) {
-                            console.error("Erreur QR :", error);
-                        }
+                // Configurer le canvas
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                const ctx = canvas.getContext('2d');
+
+                // Fonction pour traiter chaque frame
+                function scanQRCode() {
+                    if (!video.readyState === video.HAVE_ENOUGH_DATA) {
+                        qrAnimationFrameId = requestAnimationFrame(scanQRCode);
+                        return;
                     }
-                );
+
+                    // Dessiner la frame actuelle sur le canvas
+                    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+
+                    // Décoder le QR code avec jsQR
+                    const code = jsQR(imageData.data, imageData.width, imageData.height);
+
+                    if (code) {
+                        resultDiv.innerHTML = `Indice détecté : <strong>${code.data}</strong>`;
+                        addClue(code.data);
+                        stopQRScanner();
+                        return;
+                    }
+
+                    qrAnimationFrameId = requestAnimationFrame(scanQRCode);
+                }
+
+                // Lancer le scan
+                qrAnimationFrameId = requestAnimationFrame(scanQRCode);
+
             } catch (error) {
                 console.error("Erreur accès caméra :", error);
                 resultDiv.textContent = "Erreur : Impossible d'accéder à la caméra. Vérifiez les permissions.";
-                stopQRCodeReader();
+                stopQRScanner();
             }
         }
 
-        function stopQRCodeReader() {
-            if (qrCodeReader) {
-                qrCodeReader.reset();
-                qrCodeReader = null;
+        function stopQRScanner() {
+            // Arrêter l'animation frame
+            if (qrAnimationFrameId) {
+                cancelAnimationFrame(qrAnimationFrameId);
+                qrAnimationFrameId = null;
             }
+
+            // Arrêter le stream vidéo
             if (cameraStream) {
                 cameraStream.getTracks().forEach(track => track.stop());
                 cameraStream = null;
             }
+
+            // Réinitialiser l'affichage
             const video = document.getElementById('qr-video');
+            const qrReader = document.getElementById('qr-reader');
             video.srcObject = null;
+            qrReader.classList.add('hidden');
             document.getElementById('start-qr-btn').classList.remove('hidden');
             document.getElementById('stop-qr-btn').classList.add('hidden');
-            document.getElementById('qr-video-container').classList.add('hidden');
             document.getElementById('qr-result').textContent = "";
         }
 
@@ -1327,7 +1367,7 @@
                 await startQRScanner();
             });
             denyBtn.addEventListener('click', hideCameraModal);
-            stopBtn.addEventListener('click', stopQRCodeReader);
+            stopBtn.addEventListener('click', stopQRScanner);
         }
 
         // ======================
@@ -1377,6 +1417,12 @@
         function addClue(clueText) {
             if (!currentUser) return;
 
+            // Si le texte est une URL, on l'affiche comme lien cliquable
+            let displayText = clueText;
+            if (clueText.startsWith('http://') || clueText.startsWith('https://')) {
+                displayText = `<a href="${clueText}" target="_blank" rel="noopener">${clueText}</a>`;
+            }
+
             if (userClues.includes(clueText)) {
                 showNotification("Indice déjà enregistré", "Cet indice a déjà été scanné.", 'blue');
                 return;
@@ -1389,6 +1435,9 @@
             }).then(() => {
                 showNotification("Indice enregistré", "L'indice a été ajouté à votre dossier.", 'blue');
                 updateCluesUI();
+                // Afficher le résultat dans la div QR
+                const qrResult = document.getElementById('qr-result');
+                qrResult.innerHTML = `Indice enregistré : ${displayText}`;
             }).catch(err => {
                 console.error("Erreur sauvegarde indice :", err);
             });
@@ -1410,10 +1459,19 @@
             userClues.forEach((clue, index) => {
                 const div = document.createElement('div');
                 div.className = "clue-item flex justify-between items-center";
-                div.innerHTML = `
-                    <span class="text-xs text-green-300 italic">${clue}</span>
-                    <button onclick="deleteClue(${index})" class="text-red-500 hover:text-red-300 text-xs">✕</button>
-                `;
+
+                // Si c'est une URL, on l'affiche comme lien
+                if (clue.startsWith('http://') || clue.startsWith('https://')) {
+                    div.innerHTML = `
+                        <span class="text-xs text-green-300 italic"><a href="${clue}" target="_blank" rel="noopener">${clue}</a></span>
+                        <button onclick="deleteClue(${index})" class="text-red-500 hover:text-red-300 text-xs">✕</button>
+                    `;
+                } else {
+                    div.innerHTML = `
+                        <span class="text-xs text-green-300 italic">${clue}</span>
+                        <button onclick="deleteClue(${index})" class="text-red-500 hover:text-red-300 text-xs">✕</button>
+                    `;
+                }
                 cluesList.appendChild(div);
             });
 
@@ -1545,7 +1603,7 @@
 
         function logout() {
             if (confirm("Êtes-vous sûr de vouloir quitter la session ?")) {
-                stopQRCodeReader();
+                stopQRScanner();
                 auth.signOut()
                     .then(() => {
                         document.getElementById('auth-screen').classList.remove('hidden');
@@ -2092,7 +2150,7 @@
                 document.getElementById('main-app').classList.add('hidden');
                 currentUser = null;
                 userClues = [];
-                stopQRCodeReader();
+                stopQRScanner();
                 applyStormEffect(false);
             }
         });
