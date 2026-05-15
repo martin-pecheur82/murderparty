@@ -34,12 +34,11 @@
             will-change: box-shadow;
         }
 
-        /* Effet de glitch pour la tempête (uniquement sur la zone des messages) */
+        /* Effet de glitch pour la tempête */
         .glitch-effect {
             position: relative;
             animation: glitch-skew 0.5s infinite linear alternate-reverse;
         }
-
         .glitch-effect::before,
         .glitch-effect::after {
             content: attr(data-text);
@@ -51,14 +50,12 @@
             background: transparent;
             opacity: 0.8;
         }
-
         .glitch-effect::before {
             left: 2px;
             text-shadow: -2px 0 #ff0040;
             clip: rect(44px, 450px, 56px, 0);
             animation: glitch-anim 0.5s infinite linear alternate-reverse;
         }
-
         .glitch-effect::after {
             left: -2px;
             text-shadow: 2px 0 #00ffff;
@@ -295,172 +292,146 @@
             background: rgba(185, 28, 28, 0.4);
         }
 
-        /* Notification de fuite de données */
-        #data-leak-notification {
+        /* Modal pour la caméra */
+        #camera-modal {
             position: fixed;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
             background: rgba(0, 0, 0, 0.9);
-            z-index: 2000;
+            z-index: 3000;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            text-align: center;
-            padding: 2rem;
+            padding: 1rem;
         }
 
-        #data-leak-notification.hidden {
+        #camera-modal.hidden {
             display: none;
         }
 
-        #data-leak-notification h1 {
-            color: var(--color-green);
-            font-size: 2rem;
-            font-weight: bold;
-            text-shadow: 0 0 10px rgba(34, 197, 94, 0.8);
-            margin-bottom: 1rem;
-            animation: pulse 1s infinite;
+        #camera-modal-content {
+            background: #111;
+            border: 1px solid var(--color-blue);
+            padding: 1.5rem;
+            border-radius: 8px;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
         }
 
-        @keyframes pulse {
-            0% { opacity: 1; }
-            50% { opacity: 0.7; }
-            100% { opacity: 1; }
-        }
-
-        #data-leak-notification p {
-            color: #e5e5e5;
-            margin-bottom: 2rem;
+        #camera-modal h2 {
+            color: var(--color-blue);
             font-size: 1.2rem;
+            margin-bottom: 1rem;
         }
 
-        #data-leak-notification .buttons {
+        #camera-modal p {
+            color: #aaa;
+            margin-bottom: 1.5rem;
+            font-size: 0.9rem;
+        }
+
+        #camera-modal .btn-group {
             display: flex;
             gap: 1rem;
+            justify-content: center;
         }
 
-        #data-leak-notification button {
+        #camera-modal button {
             padding: 0.5rem 1rem;
+            border-radius: 4px;
             font-weight: bold;
             cursor: pointer;
-            border-radius: 4px;
-            transition: all 0.2s ease;
+            transition: all 0.2s;
         }
 
-        #data-leak-notification #look-btn {
-            background: var(--color-green);
-            color: black;
-            border: 1px solid var(--color-green);
+        #allow-camera-btn {
+            background: var(--color-blue);
+            color: white;
+            border: 1px solid var(--color-blue);
         }
 
-        #data-leak-notification #disable-btn {
+        #deny-camera-btn {
             background: transparent;
-            color: var(--color-green);
-            border: 1px solid var(--color-green);
+            color: #aaa;
+            border: 1px solid #555;
         }
 
-        /* Encadré des fichiers fuités */
-        #leaked-files-container {
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            width: 100%;
-            background: #111;
-            border-top: 2px solid var(--color-green);
-            padding: 1rem;
-            z-index: 1500;
-            display: none;
+        /* Nouvelle section pour l'envoi d'images dans l'admin */
+        #admin-image-broadcast {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid #333;
         }
 
-        #leaked-files-container.visible {
-            display: block;
-        }
-
-        #leaked-files-container h3 {
-            color: var(--color-green);
-            font-size: 0.9rem;
+        #admin-image-broadcast h4 {
+            color: var(--color-purple);
+            font-size: 0.8rem;
             margin-bottom: 0.5rem;
             text-transform: uppercase;
-            font-weight: bold;
         }
 
-        #leaked-files-list {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.5rem;
-            max-height: 150px;
-            overflow-y: auto;
-        }
-
-        #leaked-files-list .file-item {
+        #image-url-input {
+            width: 100%;
+            padding: 0.5rem;
             background: #000;
-            border: 1px solid var(--color-green);
-            padding: 0.3rem 0.5rem;
-            font-size: 0.7rem;
-            color: var(--color-green);
-            border-radius: 4px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            max-width: 100px;
+            border: 1px solid #444;
+            color: #eee;
+            font-size: 0.8rem;
+            margin-bottom: 0.5rem;
         }
 
-        #leaked-files-list .file-item img {
-            max-width: 80px;
-            max-height: 60px;
-            border-radius: 4px;
-            margin-bottom: 0.2rem;
-        }
-
-        /* Style pour les images dans l'admin */
-        #admin-leaked-files-list {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.5rem;
-            max-height: 150px;
-            overflow-y: auto;
-            margin-top: 0.5rem;
-        }
-
-        #admin-leaked-files-list .file-item {
+        #image-text-input {
+            width: 100%;
+            padding: 0.5rem;
             background: #000;
-            border: 1px solid var(--color-purple);
-            padding: 0.3rem;
-            border-radius: 4px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            max-width: 100px;
-            position: relative;
+            border: 1px solid #444;
+            color: #eee;
+            font-size: 0.8rem;
+            margin-bottom: 0.5rem;
+            min-height: 60px;
         }
 
-        #admin-leaked-files-list .file-item img {
-            max-width: 80px;
-            max-height: 60px;
-            border-radius: 4px;
-        }
-
-        #admin-leaked-files-list .file-item .remove-btn {
-            position: absolute;
-            top: -5px;
-            right: -5px;
-            background: var(--color-red);
+        #send-image-btn {
+            background: var(--color-purple);
             color: white;
-            border-radius: 50%;
-            width: 18px;
-            height: 18px;
-            font-size: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 4px;
+            font-size: 0.8rem;
             cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        #send-image-btn:hover {
+            background: #8a4bd7;
+        }
+
+        /* Style pour les images dans les alertes */
+        .alert-image {
+            max-width: 100%;
+            max-height: 200px;
+            border-radius: 4px;
+            margin: 0.5rem 0;
         }
     </style>
 </head>
 <body id="main-body" class="min-h-screen p-3 md:p-6">
+    <!-- MODAL POUR LA CAMÉRA -->
+    <div id="camera-modal" class="hidden">
+        <div id="camera-modal-content">
+            <h2>📷 Accès à la caméra requis</h2>
+            <p>Cette application a besoin d'accéder à votre caméra pour scanner les QR codes. Voulez-vous autoriser l'accès ?</p>
+            <div class="btn-group">
+                <button id="allow-camera-btn">Autoriser</button>
+                <button id="deny-camera-btn">Refuser</button>
+            </div>
+        </div>
+    </div>
+
     <!-- BANNIÈRE DE NOTIFICATION -->
     <div id="notification-banner" class="terminal-card p-4 shadow-2xl flex flex-col gap-3 notif-red" role="alert" aria-live="assertive">
         <div class="flex items-center gap-3">
@@ -756,7 +727,14 @@
             <div class="terminal-card p-5 border-l-4 border-orange-600 mb-6">
                 <h3 class="text-orange-500 font-black text-[10px] uppercase mb-4 tracking-widest">Nouvelle Alerte Générale</h3>
                 <textarea id="admin-msg" class="w-full h-32 bg-black border border-gray-800 p-2 text-xs mb-2 outline-none text-gray-300" placeholder="Transmission..." aria-label="Message d'alerte"></textarea>
-                <button id="send-alert" class="w-full bg-orange-800 p-3 text-[9px] font-bold uppercase hover:bg-orange-700">Diffuser l'info</button>
+                <!-- NOUVELLE SECTION : Envoi d'image + texte -->
+                <div id="admin-image-broadcast">
+                    <h4>Diffuser une image + texte</h4>
+                    <input type="text" id="image-url-input" placeholder="Lien de l'image (URL)" class="mb-2">
+                    <textarea id="image-text-input" placeholder="Texte accompagnateur (optionnel)"></textarea>
+                    <button id="send-image-btn">Diffuser l'image</button>
+                </div>
+                <button id="send-alert" class="w-full bg-orange-800 p-3 text-[9px] font-bold uppercase hover:bg-orange-700 mt-2">Diffuser l'info</button>
             </div>
 
             <!-- Réseau d'Agents -->
@@ -913,27 +891,6 @@
                 alarmSound.play().catch(e => console.error("Erreur lecture alarme :", e));
             } catch (e) {
                 console.error("Erreur son alarme :", e);
-                try {
-                    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-                    const osc1 = ctx.createOscillator();
-                    const osc2 = ctx.createOscillator();
-                    const gain = ctx.createGain();
-                    osc1.connect(gain);
-                    osc2.connect(gain);
-                    gain.connect(ctx.destination);
-                    osc1.type = 'sine';
-                    osc2.type = 'square';
-                    osc1.frequency.setValueAtTime(800, ctx.currentTime);
-                    osc2.frequency.setValueAtTime(400, ctx.currentTime);
-                    gain.gain.setValueAtTime(0.1, ctx.currentTime);
-                    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1);
-                    osc1.start();
-                    osc2.start();
-                    osc1.stop(ctx.currentTime + 1);
-                    osc2.stop(ctx.currentTime + 1);
-                } catch (e2) {
-                    console.error("Erreur fallback son :", e2);
-                }
             }
         }
 
@@ -1005,7 +962,6 @@
                 leakNotification.classList.add('hidden');
             }
 
-            // Sauvegarde dans Firestore
             if (currentUser && currentUser.uid === ADMIN_UID) {
                 getPublicRef('game').doc('settings').set({
                     dataLeakEnabled,
@@ -1018,7 +974,6 @@
             const leakList = document.getElementById('leaked-files-list');
             const adminLeakList = document.getElementById('admin-leaked-files-list');
 
-            // Affiche les fichiers fuités pour les joueurs
             leakList.innerHTML = '';
             if (leakedFiles.length === 0) {
                 leakList.innerHTML = '<p class="text-xs text-gray-500 italic">Aucun fichier exposé...</p>';
@@ -1028,7 +983,7 @@
                     div.className = 'file-item';
                     if (file.url) {
                         div.innerHTML = `
-                            <img src="${file.url}" alt="${file.name}" onerror="this.style.display='none'">
+                            <img src="${file.url}" alt="${file.name}" onerror="this.style.display=\'none\'" class="alert-image">
                             <span>${file.name}</span>
                         `;
                     } else {
@@ -1038,7 +993,6 @@
                 });
             }
 
-            // Affiche les fichiers sélectionnés dans l'admin
             adminLeakList.innerHTML = '';
             if (leakedFiles.length === 0) {
                 adminLeakList.innerHTML = '<p class="text-xs text-purple-400 italic">Aucun fichier sélectionné...</p>';
@@ -1047,7 +1001,7 @@
                     const div = document.createElement('div');
                     div.className = 'file-item';
                     div.innerHTML = `
-                        <img src="${file.url || ''}" alt="${file.name}" onerror="this.style.display='none'">
+                        <img src="${file.url || ''}" alt="${file.name}" onerror="this.style.display=\'none\'" class="alert-image">
                         <span>${file.name}</span>
                         <button class="remove-btn" onclick="removeLeakedFile(${index})">✕</button>
                     `;
@@ -1065,7 +1019,6 @@
             const file = allUploadedFiles[selectedIndex];
             if (!file) return;
 
-            // Vérifie si le fichier est déjà dans la liste
             if (leakedFiles.some(f => f.name === file.name && f.url === file.url)) {
                 showNotification("Fichier déjà ajouté", `Le fichier "${file.name}" est déjà dans la fuite.`, 'green');
                 return;
@@ -1116,14 +1069,26 @@
         }
 
         // ======================
-        // LECTEUR QR CODE
+        // LECTEUR QR CODE (CORRIGÉ + MODAL)
         // ======================
+        let cameraStream = null;
+
+        function showCameraModal() {
+            document.getElementById('camera-modal').classList.remove('hidden');
+        }
+
+        function hideCameraModal() {
+            document.getElementById('camera-modal').classList.add('hidden');
+        }
+
         function initQRCodeReader() {
             const video = document.getElementById('qr-video');
             const resultDiv = document.getElementById('qr-result');
             const startBtn = document.getElementById('start-qr-btn');
             const stopBtn = document.getElementById('stop-qr-btn');
             const videoContainer = document.getElementById('qr-video-container');
+            const allowBtn = document.getElementById('allow-camera-btn');
+            const denyBtn = document.getElementById('deny-camera-btn');
 
             if (!navigator.mediaDevices || !window.ZXing) {
                 resultDiv.textContent = "Lecteur QR non supporté sur cet appareil.";
@@ -1131,11 +1096,15 @@
                 return;
             }
 
-            startBtn.addEventListener('click', async () => {
+            // Gestion de la modal de permission
+            startBtn.addEventListener('click', showCameraModal);
+            allowBtn.addEventListener('click', async () => {
+                hideCameraModal();
                 try {
                     const stream = await navigator.mediaDevices.getUserMedia({
                         video: { facingMode: 'environment' }
                     });
+                    cameraStream = stream;
                     video.srcObject = stream;
                     video.play();
                     startBtn.classList.add('hidden');
@@ -1163,23 +1132,67 @@
                 }
             });
 
-            stopBtn.addEventListener('click', stopQRCodeReader);
+            denyBtn.addEventListener('click', hideCameraModal);
 
-            function stopQRCodeReader() {
-                if (qrCodeReader) {
-                    qrCodeReader.reset();
-                    qrCodeReader = null;
-                }
-                const stream = video.srcObject;
-                if (stream) {
-                    stream.getTracks().forEach(track => track.stop());
-                    video.srcObject = null;
-                }
-                startBtn.classList.remove('hidden');
-                stopBtn.classList.add('hidden');
-                videoContainer.classList.add('hidden');
-                resultDiv.textContent = "";
+            stopBtn.addEventListener('click', stopQRCodeReader);
+        }
+
+        function stopQRCodeReader() {
+            if (qrCodeReader) {
+                qrCodeReader.reset();
+                qrCodeReader = null;
             }
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+                cameraStream = null;
+            }
+            const video = document.getElementById('qr-video');
+            video.srcObject = null;
+            document.getElementById('start-qr-btn').classList.remove('hidden');
+            document.getElementById('stop-qr-btn').classList.add('hidden');
+            document.getElementById('qr-video-container').classList.add('hidden');
+            document.getElementById('qr-result').textContent = "";
+        }
+
+        // ======================
+        // NOUVELLE FONCTION : DIFFUSER UNE IMAGE + TEXTE (ADMIN)
+        // ======================
+        function sendImageBroadcast() {
+            if (!currentUser || currentUser.uid !== ADMIN_UID) return;
+
+            const imageUrl = document.getElementById('image-url-input').value.trim();
+            const imageText = document.getElementById('image-text-input').value.trim();
+
+            if (!imageUrl) {
+                alert("Veuillez entrer une URL d'image valide.");
+                return;
+            }
+
+            // Vérifie que l'URL est valide (format basique)
+            if (!imageUrl.startsWith('http://') && !imageUrl.startsWith('https://')) {
+                alert("L'URL doit commencer par http:// ou https://");
+                return;
+            }
+
+            // Crée une alerte avec l'image et le texte
+            const alertText = imageText || "Image partagée par le QG";
+            const alertWithImage = {
+                text: alertText,
+                imageUrl: imageUrl,
+                ts: Date.now(),
+                type: 'image'
+            };
+
+            getPublicRef('alerts').add(alertWithImage)
+                .then(() => {
+                    document.getElementById('image-url-input').value = '';
+                    document.getElementById('image-text-input').value = '';
+                    showNotification("Image diffusée", "L'image a été envoyée à tous les agents.", 'green');
+                })
+                .catch(err => {
+                    console.error("Erreur diffusion image :", err);
+                    alert("Erreur lors de la diffusion de l'image.");
+                });
         }
 
         // ======================
@@ -1444,7 +1457,7 @@
                 }
             });
 
-            // Alertes
+            // Alertes (y compris les images)
             getPublicRef('alerts').onSnapshot(snap => {
                 const infoList = document.getElementById('info-list');
                 const alerts = snap.docs.map(d => d.data()).sort((a, b) => b.ts - a.ts);
@@ -1454,12 +1467,25 @@
                         const dateStr = new Date(a.ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
                         const div = document.createElement('div');
                         div.className = "border-b border-red-900 pb-3 mb-3 last:border-0";
-                        div.innerHTML = `
-                            <div class="flex justify-between items-center mb-1">
-                                <span class="text-[8px] text-red-500 font-bold uppercase">Transmission QG</span>
-                                <span class="text-[8px] text-gray-700">${dateStr}</span>
-                            </div>
-                            <div class="text-red-100">${a.text}</div>`;
+
+                        if (a.type === 'image') {
+                            div.innerHTML = `
+                                <div class="flex justify-between items-center mb-1">
+                                    <span class="text-[8px] text-red-500 font-bold uppercase">Transmission QG (Image)</span>
+                                    <span class="text-[8px] text-gray-700">${dateStr}</span>
+                                </div>
+                                <div class="text-red-100 mb-2">${a.text || ""}</div>
+                                ${a.imageUrl ? `<img src="${a.imageUrl}" alt="Image partagée" class="alert-image" onerror="this.style.display='none'">` : ''}
+                            `;
+                        } else {
+                            div.innerHTML = `
+                                <div class="flex justify-between items-center mb-1">
+                                    <span class="text-[8px] text-red-500 font-bold uppercase">Transmission QG</span>
+                                    <span class="text-[8px] text-gray-700">${dateStr}</span>
+                                </div>
+                                <div class="text-red-100">${a.text}</div>
+                            `;
+                        }
                         infoList.appendChild(div);
                     });
                     const latest = alerts[0];
@@ -1628,7 +1654,6 @@
                 ? `${h}:${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`
                 : `${m}:${s < 10 ? '0' : ''}${s}`;
 
-            // Vérifie si on est à 1 minute de la fin
             if (timerVal <= 60 && timerVal > 0 && timerRunning && !alarmPlayed) {
                 playAlarmSound();
                 alarmPlayed = true;
@@ -1752,23 +1777,6 @@
             document.getElementById(`nav-${tab}`).classList.add('active');
         }
 
-        function stopQRCodeReader() {
-            if (qrCodeReader) {
-                qrCodeReader.reset();
-                qrCodeReader = null;
-            }
-            const video = document.getElementById('qr-video');
-            const stream = video.srcObject;
-            if (stream) {
-                stream.getTracks().forEach(track => track.stop());
-                video.srcObject = null;
-            }
-            document.getElementById('start-qr-btn').classList.remove('hidden');
-            document.getElementById('stop-qr-btn').classList.add('hidden');
-            document.getElementById('qr-video-container').classList.add('hidden');
-            document.getElementById('qr-result').textContent = "";
-        }
-
         // ======================
         // ÉCOUTEURS D'ÉVÉNEMENTS
         // ======================
@@ -1852,6 +1860,7 @@
         document.getElementById('timer-toggle-btn').addEventListener('click', toggleTimer);
         document.getElementById('apply-timer').addEventListener('click', updateTimerFromInput);
         document.getElementById('send-alert').addEventListener('click', sendAlert);
+        document.getElementById('send-image-btn').addEventListener('click', sendImageBroadcast); // NOUVEAU
         document.getElementById('nav-game').addEventListener('click', () => switchTab('game'));
         document.getElementById('nav-dossier').addEventListener('click', () => switchTab('dossier'));
         document.getElementById('nav-admin').addEventListener('click', () => switchTab('admin'));
@@ -1871,8 +1880,10 @@
 
         // Fermer le plein écran avec la touche Escape
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && isFullscreenTimer) {
-                toggleFullscreenTimer();
+            if (e.key === 'Escape') {
+                if (isFullscreenTimer) {
+                    toggleFullscreenTimer();
+                }
             }
         });
 
