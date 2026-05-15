@@ -7,14 +7,14 @@
     <title>Murder Party - Système Global</title>
     <script src="https://cdn.tailwindcss.com"></script>
 
-    <!-- Éléments essentiels PWA -->
-    <link rel="manifest" href="manifest.json">
-    <link rel="apple-touch-icon" href="icon-192.png">
-
     <!-- Firebase Compat -->
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-storage-compat.js"></script>
+
+    <!-- ZXing pour QR Code -->
+    <script src="https://unpkg.com/@zxing/library@latest"></script>
 
     <style>
         :root {
@@ -22,6 +22,7 @@
             --color-blue: #3b82f6;
             --color-yellow: #eab308;
             --color-green: #22c55e;
+            --color-purple: #a855f7;
         }
 
         body {
@@ -31,6 +32,95 @@
             overflow-x: hidden;
             transition: box-shadow 0.5s ease;
             will-change: box-shadow;
+        }
+
+        /* Effet de glitch pour la tempête (uniquement sur la zone des messages) */
+        .glitch-effect {
+            position: relative;
+            animation: glitch-skew 0.5s infinite linear alternate-reverse;
+        }
+
+        .glitch-effect::before,
+        .glitch-effect::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            opacity: 0.8;
+        }
+
+        .glitch-effect::before {
+            left: 2px;
+            text-shadow: -2px 0 #ff0040;
+            clip: rect(44px, 450px, 56px, 0);
+            animation: glitch-anim 0.5s infinite linear alternate-reverse;
+        }
+
+        .glitch-effect::after {
+            left: -2px;
+            text-shadow: 2px 0 #00ffff;
+            clip: rect(44px, 450px, 56px, 0);
+            animation: glitch-anim2 0.5s infinite linear alternate-reverse;
+        }
+
+        @keyframes glitch-anim {
+            0% { clip: rect(31px, 9999px, 94px, 0); transform: skew(0.5deg); }
+            5% { clip: rect(70px, 9999px, 71px, 0); transform: skew(0.5deg); }
+            10% { clip: rect(29px, 9999px, 24px, 0); transform: skew(0.5deg); }
+            15% { clip: rect(64px, 9999px, 51px, 0); transform: skew(0.5deg); }
+            20% { clip: rect(22px, 9999px, 57px, 0); transform: skew(0.5deg); }
+            25% { clip: rect(91px, 9999px, 29px, 0); transform: skew(0.5deg); }
+            30% { clip: rect(5px, 9999px, 14px, 0); transform: skew(0.5deg); }
+            35% { clip: rect(52px, 9999px, 84px, 0); transform: skew(0.5deg); }
+            40% { clip: rect(88px, 9999px, 19px, 0); transform: skew(0.5deg); }
+            45% { clip: rect(31px, 9999px, 75px, 0); transform: skew(0.5deg); }
+            50% { clip: rect(62px, 9999px, 32px, 0); transform: skew(0.5deg); }
+            55% { clip: rect(18px, 9999px, 96px, 0); transform: skew(0.5deg); }
+            60% { clip: rect(43px, 9999px, 68px, 0); transform: skew(0.5deg); }
+            65% { clip: rect(79px, 9999px, 11px, 0); transform: skew(0.5deg); }
+            70% { clip: rect(26px, 9999px, 87px, 0); transform: skew(0.5deg); }
+            75% { clip: rect(55px, 9999px, 42px, 0); transform: skew(0.5deg); }
+            80% { clip: rect(8px, 9999px, 63px, 0); transform: skew(0.5deg); }
+            85% { clip: rect(71px, 9999px, 38px, 0); transform: skew(0.5deg); }
+            90% { clip: rect(34px, 9999px, 91px, 0); transform: skew(0.5deg); }
+            95% { clip: rect(47px, 9999px, 16px, 0); transform: skew(0.5deg); }
+            100% { clip: rect(83px, 9999px, 59px, 0); transform: skew(0.5deg); }
+        }
+
+        @keyframes glitch-anim2 {
+            0% { clip: rect(65px, 9999px, 100px, 0); transform: skew(-0.5deg); }
+            5% { clip: rect(52px, 9999px, 74px, 0); transform: skew(-0.5deg); }
+            10% { clip: rect(79px, 9999px, 85px, 0); transform: skew(-0.5deg); }
+            15% { clip: rect(75px, 9999px, 5px, 0); transform: skew(-0.5deg); }
+            20% { clip: rect(67px, 9999px, 61px, 0); transform: skew(-0.5deg); }
+            25% { clip: rect(14px, 9999px, 79px, 0); transform: skew(-0.5deg); }
+            30% { clip: rect(1px, 9999px, 66px, 0); transform: skew(-0.5deg); }
+            35% { clip: rect(86px, 9999px, 30px, 0); transform: skew(-0.5deg); }
+            40% { clip: rect(23px, 9999px, 98px, 0); transform: skew(-0.5deg); }
+            45% { clip: rect(85px, 9999px, 72px, 0); transform: skew(-0.5deg); }
+            50% { clip: rect(71px, 9999px, 75px, 0); transform: skew(-0.5deg); }
+            55% { clip: rect(2px, 9999px, 48px, 0); transform: skew(-0.5deg); }
+            60% { clip: rect(30px, 9999px, 16px, 0); transform: skew(-0.5deg); }
+            65% { clip: rect(59px, 9999px, 50px, 0); transform: skew(-0.5deg); }
+            70% { clip: rect(41px, 9999px, 62px, 0); transform: skew(-0.5deg); }
+            75% { clip: rect(2px, 9999px, 82px, 0); transform: skew(-0.5deg); }
+            80% { clip: rect(47px, 9999px, 73px, 0); transform: skew(-0.5deg); }
+            85% { clip: rect(3px, 9999px, 27px, 0); transform: skew(-0.5deg); }
+            90% { clip: rect(26px, 9999px, 55px, 0); transform: skew(-0.5deg); }
+            95% { clip: rect(42px, 9999px, 97px, 0); transform: skew(-0.5deg); }
+            100% { clip: rect(38px, 9999px, 49px, 0); transform: skew(-0.5deg); }
+        }
+
+        @keyframes glitch-skew {
+            0% { transform: skew(0deg); }
+            20% { transform: skew(0deg); }
+            21% { transform: skew(1deg); }
+            22% { transform: skew(-1deg); }
+            23% { transform: skew(0deg); }
+            100% { transform: skew(0deg); }
         }
 
         .terminal-card {
@@ -47,6 +137,23 @@
             font-weight: bold;
             color: var(--color-red);
             text-shadow: 0 0 10px rgba(185, 28, 28, 0.4);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        #timer-display.fullscreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: rgba(0, 0, 0, 0.9);
+            font-size: 10rem;
+            z-index: 1000;
+            box-shadow: 0 0 50px rgba(185, 28, 28, 0.8);
         }
 
         .tab-btn-main {
@@ -118,6 +225,7 @@
 
         .notif-red { border-left: 4px solid var(--color-red); }
         .notif-blue { border-left: 4px solid var(--color-blue); }
+        .notif-green { border-left: 4px solid var(--color-green); }
 
         ::-webkit-scrollbar { width: 4px; }
         ::-webkit-scrollbar-track { background: #000; }
@@ -148,6 +256,208 @@
             width: 0%;
             transition: width 15s linear;
         }
+
+        #qr-video-container {
+            position: relative;
+            width: 100%;
+            max-width: 300px;
+            margin: 0 auto;
+        }
+
+        #qr-video {
+            width: 100%;
+            height: auto;
+            border-radius: 4px;
+        }
+
+        .clue-item {
+            border-bottom: 1px solid #333;
+            padding: 8px 0;
+        }
+
+        .clue-item:last-child {
+            border-bottom: none;
+        }
+
+        #fullscreen-timer-btn {
+            background: rgba(185, 28, 28, 0.2);
+            border: 1px solid var(--color-red);
+            color: var(--color-red);
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 8px;
+            cursor: pointer;
+            margin-left: 8px;
+            transition: all 0.2s ease;
+        }
+
+        #fullscreen-timer-btn:hover {
+            background: rgba(185, 28, 28, 0.4);
+        }
+
+        /* Notification de fuite de données */
+        #data-leak-notification {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        #data-leak-notification.hidden {
+            display: none;
+        }
+
+        #data-leak-notification h1 {
+            color: var(--color-green);
+            font-size: 2rem;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(34, 197, 94, 0.8);
+            margin-bottom: 1rem;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+
+        #data-leak-notification p {
+            color: #e5e5e5;
+            margin-bottom: 2rem;
+            font-size: 1.2rem;
+        }
+
+        #data-leak-notification .buttons {
+            display: flex;
+            gap: 1rem;
+        }
+
+        #data-leak-notification button {
+            padding: 0.5rem 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: all 0.2s ease;
+        }
+
+        #data-leak-notification #look-btn {
+            background: var(--color-green);
+            color: black;
+            border: 1px solid var(--color-green);
+        }
+
+        #data-leak-notification #disable-btn {
+            background: transparent;
+            color: var(--color-green);
+            border: 1px solid var(--color-green);
+        }
+
+        /* Encadré des fichiers fuités */
+        #leaked-files-container {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: #111;
+            border-top: 2px solid var(--color-green);
+            padding: 1rem;
+            z-index: 1500;
+            display: none;
+        }
+
+        #leaked-files-container.visible {
+            display: block;
+        }
+
+        #leaked-files-container h3 {
+            color: var(--color-green);
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        #leaked-files-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        #leaked-files-list .file-item {
+            background: #000;
+            border: 1px solid var(--color-green);
+            padding: 0.3rem 0.5rem;
+            font-size: 0.7rem;
+            color: var(--color-green);
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            max-width: 100px;
+        }
+
+        #leaked-files-list .file-item img {
+            max-width: 80px;
+            max-height: 60px;
+            border-radius: 4px;
+            margin-bottom: 0.2rem;
+        }
+
+        /* Style pour les images dans l'admin */
+        #admin-leaked-files-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            max-height: 150px;
+            overflow-y: auto;
+            margin-top: 0.5rem;
+        }
+
+        #admin-leaked-files-list .file-item {
+            background: #000;
+            border: 1px solid var(--color-purple);
+            padding: 0.3rem;
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            max-width: 100px;
+            position: relative;
+        }
+
+        #admin-leaked-files-list .file-item img {
+            max-width: 80px;
+            max-height: 60px;
+            border-radius: 4px;
+        }
+
+        #admin-leaked-files-list .file-item .remove-btn {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: var(--color-red);
+            color: white;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            font-size: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
     </style>
 </head>
 <body id="main-body" class="min-h-screen p-3 md:p-6">
@@ -169,13 +479,29 @@
         </button>
     </div>
 
+    <!-- NOTIFICATION FUITE DE DONNÉES -->
+    <div id="data-leak-notification" class="hidden">
+        <h1>⚠️ FUITE DE DONNÉES DÉTECTÉE ⚠️</h1>
+        <p>Une fuite de données a été identifiée par le QG.<br>Des fichiers ont été exposés.</p>
+        <div class="buttons">
+            <button id="look-btn">Regarder en bas</button>
+            <button id="disable-btn">Désactiver</button>
+        </div>
+    </div>
+
+    <!-- ENCADRÉ FICHIERS FUITÉS -->
+    <div id="leaked-files-container">
+        <h3>📁 Fichiers exposés (Fuite de données)</h3>
+        <div id="leaked-files-list"></div>
+    </div>
+
     <!-- ECRANS DE PHASE -->
     <div id="lockdown-screen" class="phase-overlay hidden" aria-hidden="true">
         <h1 class="text-red-600 text-4xl font-black mb-4 animate-pulse">TERMINAL VERROUILLÉ</h1>
         <p class="text-gray-500 tracking-widest uppercase text-xs">Accès suspendu par le QG</p>
     </div>
 
-    <!-- ECRAN RÉVÉLATION (Dossier Interactif) -->
+    <!-- ECRAN RÉVÉLATION -->
     <div id="reveal-screen" class="phase-overlay hidden overflow-y-auto" aria-hidden="true">
         <div id="reveal-loader-group">
             <h1 class="text-yellow-600 text-2xl font-black mb-2 tracking-[0.2em] uppercase">RÉVÉLATION FINALE</h1>
@@ -247,7 +573,6 @@
                 </div>
                 <div class="flex items-center gap-4">
                     <span id="real-clock" class="text-[10px] text-gray-600 font-mono">00:00:00</span>
-                    <!-- BOUTON SORTIR -->
                     <button id="logout-btn" class="flex items-center gap-1 bg-red-900/50 border border-red-700 px-2 py-1 text-[8px] font-bold uppercase hover:bg-red-700 transition-colors rounded" aria-label="Se déconnecter">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
@@ -265,12 +590,34 @@
 
         <!-- Onglet Jeu -->
         <main id="tab-game" class="tab-content">
-            <div class="flex justify-center mb-8">
+            <!-- Chronomètre -->
+            <div class="flex justify-center mb-6">
                 <div class="terminal-card px-10 py-4 text-center border-b-2 border-red-900">
-                    <div id="timer-display">00:00</div>
+                    <div class="flex items-center justify-center gap-2">
+                        <div id="timer-display">00:00</div>
+                        <button id="fullscreen-timer-btn">Plein écran</button>
+                    </div>
                     <div class="text-[8px] text-gray-600 uppercase tracking-widest mt-1">Temps restant mission</div>
                 </div>
             </div>
+
+            <!-- Scanner QR Code -->
+            <div class="terminal-card p-5 border-l-4 border-blue-700 mb-6">
+                <h3 class="text-blue-500 font-black text-[10px] uppercase mb-4 tracking-widest">Scanner d'Indices</h3>
+                <div class="flex justify-center gap-4 mb-4">
+                    <button id="start-qr-btn" class="bg-blue-900 px-4 py-2 text-[10px] font-bold uppercase hover:bg-blue-700 transition-colors rounded">
+                        Scanner QR Code
+                    </button>
+                    <button id="stop-qr-btn" class="bg-gray-800 px-4 py-2 text-[10px] font-bold uppercase hover:bg-gray-700 transition-colors rounded hidden">
+                        Arrêter
+                    </button>
+                </div>
+                <div id="qr-video-container" class="hidden relative w-full h-64 bg-black rounded border-2 border-blue-700">
+                    <video id="qr-video" class="w-full h-full object-cover rounded" playsinline></video>
+                </div>
+                <div id="qr-result" class="mt-4 text-xs text-green-400 italic min-h-[20px]"></div>
+            </div>
+
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div id="general-info-container" class="terminal-card p-5 border-l-4 border-red-700 bg-red-950/5 h-fit">
                     <h3 class="text-[9px] font-black text-red-600 uppercase mb-3 tracking-widest">Informations du QG</h3>
@@ -299,10 +646,13 @@
 
         <!-- Onglet Dossier -->
         <div id="tab-dossier" class="tab-content hidden space-y-6">
+            <!-- Objectifs Secrets -->
             <div id="mission-section" class="terminal-card p-4 border-l-4 border-yellow-600 bg-yellow-950/5 hidden">
                 <h2 class="text-yellow-600 font-black text-[10px] mb-2 uppercase tracking-widest">Objectifs Secrets</h2>
                 <div id="mission-content" class="text-xs text-gray-300 whitespace-pre-wrap italic leading-relaxed"></div>
             </div>
+
+            <!-- Journal de Terrain -->
             <div class="terminal-card p-6 border-t-2 border-blue-600">
                 <h2 class="text-blue-500 font-black text-xs mb-6 uppercase tracking-widest">Journal de Terrain</h2>
                 <textarea id="notes-area" class="w-full h-64 bg-black border border-gray-800 p-4 text-xs mb-6 outline-none focus:border-blue-600 text-gray-300" placeholder="Notez ici vos indices..." aria-label="Notes d'investigation"></textarea>
@@ -312,11 +662,36 @@
                 </div>
                 <button id="save-investigation" class="w-full bg-blue-900 py-4 font-black uppercase text-xs mt-6 hover:bg-blue-700 transition-all">Mettre à jour le dossier</button>
             </div>
+
+            <!-- Section Indices -->
+            <div class="terminal-card p-6 border-l-4 border-green-600">
+                <h2 class="text-green-500 font-black text-xs mb-4 uppercase tracking-widest">Mes Indices Scannés</h2>
+                <div id="clues-list" class="space-y-3 max-h-[300px] overflow-y-auto pr-2 mb-4">
+                    <p class="text-gray-600 text-xs italic">Aucun indice scanné pour l'instant...</p>
+                </div>
+                <div class="border-t border-green-800 pt-4">
+                    <h3 class="text-[9px] text-green-400 font-bold uppercase mb-3 tracking-widest">Partager un indice</h3>
+                    <div class="flex gap-2 mb-3">
+                        <select id="clue-select" class="flex-1 bg-black border border-green-800 p-2 text-xs outline-none focus:border-green-500 text-green-200" aria-label="Sélectionner un indice">
+                            <option value="">-- Sélectionner un indice --</option>
+                        </select>
+                    </div>
+                    <div class="flex gap-2">
+                        <select id="share-clue-to" class="flex-1 bg-black border border-green-800 p-2 text-xs outline-none focus:border-green-500 text-green-200" aria-label="Partager avec">
+                            <option value="">-- Sélectionner un agent --</option>
+                        </select>
+                        <button id="share-clue-btn" class="bg-green-800 px-4 py-2 text-[9px] font-bold uppercase hover:bg-green-600 transition-colors" disabled>
+                            Partager
+                        </button>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <!-- Onglet Admin -->
         <div id="tab-admin" class="tab-content hidden">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                <!-- Contrôle de Phase -->
                 <div class="terminal-card p-5 border-l-4 border-red-700">
                     <h3 class="text-red-500 font-black text-[10px] uppercase mb-4 tracking-widest">Contrôle de Phase</h3>
                     <div class="grid grid-cols-2 gap-2 mb-4">
@@ -333,12 +708,58 @@
                         <button id="timer-toggle-btn" class="w-full bg-blue-900 p-3 text-[9px] font-black uppercase mt-2">Start/Stop Timer</button>
                     </div>
                 </div>
-                <div class="terminal-card p-5 border-l-4 border-orange-600">
-                    <h3 class="text-orange-500 font-black text-[10px] uppercase mb-4 tracking-widest">Nouvelle Alerte Générale</h3>
-                    <textarea id="admin-msg" class="w-full h-32 bg-black border border-gray-800 p-2 text-xs mb-2 outline-none text-gray-300" placeholder="Transmission..." aria-label="Message d'alerte"></textarea>
-                    <button id="send-alert" class="w-full bg-orange-800 p-3 text-[9px] font-bold uppercase hover:bg-orange-700">Diffuser l'info</button>
+
+                <!-- Contrôle Messagerie + Fuite de données -->
+                <div class="terminal-card p-5 border-l-4 border-purple-700">
+                    <h3 class="text-purple-500 font-black text-[10px] uppercase mb-4 tracking-widest">Contrôle Messagerie</h3>
+                    <div class="flex items-center gap-4 mb-4">
+                        <span class="text-[9px] text-gray-400 uppercase">Statut :</span>
+                        <span id="messaging-status" class="text-[9px] font-bold uppercase text-green-500">ACTIVE</span>
+                    </div>
+                    <div class="flex gap-2 mb-4">
+                        <button id="disable-messaging" class="flex-1 bg-red-800 p-3 text-[8px] font-bold uppercase hover:bg-red-700 transition-colors">
+                            Désactiver Messagerie (Tempête)
+                        </button>
+                        <button id="enable-messaging" class="flex-1 bg-green-800 p-3 text-[8px] font-bold uppercase hover:bg-green-700 transition-colors">
+                            Réactiver Messagerie
+                        </button>
+                    </div>
+                    <div class="border-t border-purple-800 pt-4 mt-2">
+                        <h4 class="text-purple-500 font-black text-[9px] uppercase mb-2 tracking-widest">Fuite de Données</h4>
+                        <div class="flex gap-2 mb-2">
+                            <button id="enable-data-leak" class="flex-1 bg-orange-800 p-2 text-[8px] font-bold uppercase hover:bg-orange-700 transition-colors">
+                                Activer Fuite
+                            </button>
+                            <button id="disable-data-leak" class="flex-1 bg-gray-800 p-2 text-[8px] font-bold uppercase hover:bg-gray-700 transition-colors">
+                                Désactiver Fuite
+                            </button>
+                        </div>
+                        <div class="flex gap-2 mb-2">
+                            <select id="available-files-select" class="flex-1 bg-black border border-purple-800 p-2 text-xs outline-none focus:border-purple-500 text-purple-200">
+                                <option value="">-- Sélectionner un fichier --</option>
+                            </select>
+                            <button id="add-selected-file" class="bg-purple-800 px-3 py-2 text-[8px] font-bold uppercase hover:bg-purple-600 transition-colors">
+                                Ajouter
+                            </button>
+                        </div>
+                        <div id="admin-leaked-files-list" class="mt-2 max-h-[150px] overflow-y-auto">
+                            <p class="text-xs text-purple-400 italic">Aucun fichier sélectionné...</p>
+                        </div>
+                    </div>
+                    <p class="text-[7px] text-gray-600 mt-2 italic">
+                        Désactivez la messagerie en cas de tempête. Activez la fuite de données pour simuler une exposition de fichiers.
+                    </p>
                 </div>
             </div>
+
+            <!-- Nouvelle Alerte Générale -->
+            <div class="terminal-card p-5 border-l-4 border-orange-600 mb-6">
+                <h3 class="text-orange-500 font-black text-[10px] uppercase mb-4 tracking-widest">Nouvelle Alerte Générale</h3>
+                <textarea id="admin-msg" class="w-full h-32 bg-black border border-gray-800 p-2 text-xs mb-2 outline-none text-gray-300" placeholder="Transmission..." aria-label="Message d'alerte"></textarea>
+                <button id="send-alert" class="w-full bg-orange-800 p-3 text-[9px] font-bold uppercase hover:bg-orange-700">Diffuser l'info</button>
+            </div>
+
+            <!-- Réseau d'Agents -->
             <div class="terminal-card p-4">
                 <h3 class="text-gray-500 font-black text-[10px] uppercase mb-4 tracking-widest">Réseau d'Agents</h3>
                 <div class="overflow-x-auto">
@@ -379,8 +800,13 @@
         </div>
     </div>
 
+    <!-- Son d'alarme -->
+    <audio id="alarm-sound" src="data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2teleQAA" preload="auto"></audio>
+
     <script>
-        // ===== CONFIGURATION =====
+        // ======================
+        // CONFIGURATION FIREBASE
+        // ======================
         const appId = 'murder-party-v2';
         const ADMIN_UID = "GPnZKhCeA1ZaDUzoi2BeLO9MZf42";
         const firebaseConfig = {
@@ -392,16 +818,19 @@
             appId: "1:138760245657:web:c24b1d54b6c1a3d1bdc308"
         };
 
-        // ===== INITIALISATION FIREBASE =====
         firebase.initializeApp(firebaseConfig);
         const auth = firebase.auth();
         const db = firebase.firestore();
+        const storage = firebase.storage();
 
-        // Références utiles
+        // Références Firestore
         const getPublicRef = (coll) => db.collection('artifacts').doc(appId).collection('public').doc('data').collection(coll);
         const getUsersRef = () => db.collection('artifacts').doc(appId).collection('users');
+        const getStorageRef = () => storage.ref(`artifacts/${appId}/uploaded_files`);
 
-        // ===== VARIABLES GLOBALES =====
+        // ======================
+        // VARIABLES GLOBALES
+        // ======================
         let currentUser = null;
         let profileData = null;
         let cachedUsers = [];
@@ -413,8 +842,18 @@
         let currentTab = 'game';
         let revealTimeout = null;
         let currentAgentId = null;
+        let qrCodeReader = null;
+        let messagingEnabled = true;
+        let userClues = [];
+        let alarmPlayed = false;
+        let isFullscreenTimer = false;
+        let dataLeakEnabled = false;
+        let leakedFiles = [];
+        let allUploadedFiles = [];
 
-        // ===== FONCTIONS UTILITAIRES =====
+        // ======================
+        // FONCTIONS UTILITAIRES
+        // ======================
         function showNotification(title, text, type = 'red', targetId = null) {
             const banner = document.getElementById('notification-banner');
             const iconCont = document.getElementById('notif-icon-container');
@@ -423,7 +862,7 @@
             const textEl = document.getElementById('notif-text');
             const btnEl = document.getElementById('notif-btn');
 
-            banner.className = `terminal-card p-4 shadow-2xl flex flex-col gap-3 ${type === 'blue' ? 'notif-blue' : 'notif-red'}`;
+            banner.className = `terminal-card p-4 shadow-2xl flex flex-col gap-3 ${type === 'blue' ? 'notif-blue' : type === 'green' ? 'notif-green' : 'notif-red'}`;
 
             if (type === 'blue') {
                 iconCont.className = "bg-blue-900/20 p-2 rounded";
@@ -440,6 +879,14 @@
                     }
                     dismissNotification();
                 };
+            } else if (type === 'green') {
+                iconCont.className = "bg-green-900/20 p-2 rounded";
+                svg.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />`;
+                svg.className = "h-5 w-5 text-green-600";
+                titleEl.className = "text-[10px] font-black text-green-600 uppercase tracking-tighter";
+                btnEl.className = "w-full bg-green-900/40 border border-green-700 py-2 text-[8px] font-black uppercase hover:bg-green-700 transition-colors";
+                btnEl.innerText = "Confirmer";
+                btnEl.onclick = dismissNotification;
             } else {
                 iconCont.className = "bg-red-900/20 p-2 rounded";
                 svg.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />`;
@@ -457,6 +904,37 @@
 
         function dismissNotification() {
             document.getElementById('notification-banner').classList.remove('show');
+        }
+
+        function playAlarmSound() {
+            try {
+                const alarmSound = document.getElementById('alarm-sound');
+                alarmSound.currentTime = 0;
+                alarmSound.play().catch(e => console.error("Erreur lecture alarme :", e));
+            } catch (e) {
+                console.error("Erreur son alarme :", e);
+                try {
+                    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                    const osc1 = ctx.createOscillator();
+                    const osc2 = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc1.connect(gain);
+                    osc2.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc1.type = 'sine';
+                    osc2.type = 'square';
+                    osc1.frequency.setValueAtTime(800, ctx.currentTime);
+                    osc2.frequency.setValueAtTime(400, ctx.currentTime);
+                    gain.gain.setValueAtTime(0.1, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1);
+                    osc1.start();
+                    osc2.start();
+                    osc1.stop(ctx.currentTime + 1);
+                    osc2.stop(ctx.currentTime + 1);
+                } catch (e2) {
+                    console.error("Erreur fallback son :", e2);
+                }
+            }
         }
 
         function playSound(type) {
@@ -482,80 +960,422 @@
             }
         }
 
-        // ===== GESTION DE L'AUTHENTIFICATION =====
+        // ======================
+        // GESTION DU PLEIN ÉCRAN POUR LE TIMER
+        // ======================
+        function toggleFullscreenTimer() {
+            const timerDisplay = document.getElementById('timer-display');
+            isFullscreenTimer = !isFullscreenTimer;
+            timerDisplay.classList.toggle('fullscreen', isFullscreenTimer);
+
+            if (isFullscreenTimer) {
+                document.body.style.overflow = 'hidden';
+            } else {
+                document.body.style.overflow = '';
+            }
+        }
+
+        // ======================
+        // GESTION DE L'EFFET TEMPÊTE (GLITCH)
+        // ======================
+        function applyStormEffect(enable) {
+            const chatWindow = document.getElementById('chat-window');
+            if (enable) {
+                chatWindow.classList.add('glitch-effect');
+                chatWindow.setAttribute('data-text', chatWindow.textContent);
+            } else {
+                chatWindow.classList.remove('glitch-effect');
+                chatWindow.removeAttribute('data-text');
+            }
+        }
+
+        // ======================
+        // GESTION DE LA FUITE DE DONNÉES
+        // ======================
+        function updateDataLeakStatus() {
+            const leakContainer = document.getElementById('leaked-files-container');
+            const leakNotification = document.getElementById('data-leak-notification');
+
+            if (dataLeakEnabled) {
+                leakContainer.classList.add('visible');
+                leakNotification.classList.remove('hidden');
+                renderLeakedFiles();
+            } else {
+                leakContainer.classList.remove('visible');
+                leakNotification.classList.add('hidden');
+            }
+
+            // Sauvegarde dans Firestore
+            if (currentUser && currentUser.uid === ADMIN_UID) {
+                getPublicRef('game').doc('settings').set({
+                    dataLeakEnabled,
+                    leakedFiles
+                }, { merge: true });
+            }
+        }
+
+        function renderLeakedFiles() {
+            const leakList = document.getElementById('leaked-files-list');
+            const adminLeakList = document.getElementById('admin-leaked-files-list');
+
+            // Affiche les fichiers fuités pour les joueurs
+            leakList.innerHTML = '';
+            if (leakedFiles.length === 0) {
+                leakList.innerHTML = '<p class="text-xs text-gray-500 italic">Aucun fichier exposé...</p>';
+            } else {
+                leakedFiles.forEach(file => {
+                    const div = document.createElement('div');
+                    div.className = 'file-item';
+                    if (file.url) {
+                        div.innerHTML = `
+                            <img src="${file.url}" alt="${file.name}" onerror="this.style.display='none'">
+                            <span>${file.name}</span>
+                        `;
+                    } else {
+                        div.textContent = file.name;
+                    }
+                    leakList.appendChild(div);
+                });
+            }
+
+            // Affiche les fichiers sélectionnés dans l'admin
+            adminLeakList.innerHTML = '';
+            if (leakedFiles.length === 0) {
+                adminLeakList.innerHTML = '<p class="text-xs text-purple-400 italic">Aucun fichier sélectionné...</p>';
+            } else {
+                leakedFiles.forEach((file, index) => {
+                    const div = document.createElement('div');
+                    div.className = 'file-item';
+                    div.innerHTML = `
+                        <img src="${file.url || ''}" alt="${file.name}" onerror="this.style.display='none'">
+                        <span>${file.name}</span>
+                        <button class="remove-btn" onclick="removeLeakedFile(${index})">✕</button>
+                    `;
+                    adminLeakList.appendChild(div);
+                });
+            }
+        }
+
+        function addLeakedFile() {
+            if (!currentUser || currentUser.uid !== ADMIN_UID) return;
+            const select = document.getElementById('available-files-select');
+            const selectedIndex = select.value;
+            if (!selectedIndex) return;
+
+            const file = allUploadedFiles[selectedIndex];
+            if (!file) return;
+
+            // Vérifie si le fichier est déjà dans la liste
+            if (leakedFiles.some(f => f.name === file.name && f.url === file.url)) {
+                showNotification("Fichier déjà ajouté", `Le fichier "${file.name}" est déjà dans la fuite.`, 'green');
+                return;
+            }
+
+            leakedFiles.push(file);
+            updateDataLeakStatus();
+            showNotification("Fichier ajouté", `Le fichier "${file.name}" a été ajouté à la fuite.`, 'green');
+        }
+
+        function removeLeakedFile(index) {
+            if (!currentUser || currentUser.uid !== ADMIN_UID) return;
+            if (index < 0 || index >= leakedFiles.length) return;
+
+            leakedFiles.splice(index, 1);
+            updateDataLeakStatus();
+            showNotification("Fichier supprimé", "Le fichier a été retiré de la fuite.", 'green');
+        }
+
+        function updateAvailableFilesList() {
+            const select = document.getElementById('available-files-select');
+            select.innerHTML = '<option value="">-- Sélectionner un fichier --</option>';
+
+            allUploadedFiles.forEach((file, index) => {
+                const option = document.createElement('option');
+                option.value = index;
+                option.textContent = file.name;
+                select.appendChild(option);
+            });
+        }
+
+        function listenDataLeakStatus() {
+            getPublicRef('game').doc('settings').onSnapshot(doc => {
+                if (doc.exists) {
+                    const data = doc.data();
+                    dataLeakEnabled = data.dataLeakEnabled || false;
+                    leakedFiles = data.leakedFiles || [];
+                    updateDataLeakStatus();
+                }
+            });
+        }
+
+        function listenUploadedFiles() {
+            getPublicRef('uploaded_files').onSnapshot(snap => {
+                allUploadedFiles = snap.docs.map(doc => doc.data());
+                updateAvailableFilesList();
+            });
+        }
+
+        // ======================
+        // LECTEUR QR CODE
+        // ======================
+        function initQRCodeReader() {
+            const video = document.getElementById('qr-video');
+            const resultDiv = document.getElementById('qr-result');
+            const startBtn = document.getElementById('start-qr-btn');
+            const stopBtn = document.getElementById('stop-qr-btn');
+            const videoContainer = document.getElementById('qr-video-container');
+
+            if (!navigator.mediaDevices || !window.ZXing) {
+                resultDiv.textContent = "Lecteur QR non supporté sur cet appareil.";
+                startBtn.disabled = true;
+                return;
+            }
+
+            startBtn.addEventListener('click', async () => {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({
+                        video: { facingMode: 'environment' }
+                    });
+                    video.srcObject = stream;
+                    video.play();
+                    startBtn.classList.add('hidden');
+                    stopBtn.classList.remove('hidden');
+                    videoContainer.classList.remove('hidden');
+                    resultDiv.textContent = "Scannez un QR code...";
+
+                    qrCodeReader = new ZXing.BrowserQRCodeReader();
+                    await qrCodeReader.decodeFromVideoDevice(
+                        undefined,
+                        video,
+                        (result, error) => {
+                            if (result) {
+                                resultDiv.textContent = `Indice détecté : ${result.text}`;
+                                addClue(result.text);
+                                stopQRCodeReader();
+                            }
+                            if (error) console.error("Erreur QR :", error);
+                        }
+                    );
+                } catch (error) {
+                    console.error("Erreur accès caméra :", error);
+                    resultDiv.textContent = "Erreur : Impossible d'accéder à la caméra.";
+                    stopQRCodeReader();
+                }
+            });
+
+            stopBtn.addEventListener('click', stopQRCodeReader);
+
+            function stopQRCodeReader() {
+                if (qrCodeReader) {
+                    qrCodeReader.reset();
+                    qrCodeReader = null;
+                }
+                const stream = video.srcObject;
+                if (stream) {
+                    stream.getTracks().forEach(track => track.stop());
+                    video.srcObject = null;
+                }
+                startBtn.classList.remove('hidden');
+                stopBtn.classList.add('hidden');
+                videoContainer.classList.add('hidden');
+                resultDiv.textContent = "";
+            }
+        }
+
+        // ======================
+        // GESTION DES INDICES
+        // ======================
+        function addClue(clueText) {
+            if (!currentUser) return;
+
+            if (userClues.includes(clueText)) {
+                showNotification("Indice déjà enregistré", "Cet indice a déjà été scanné.", 'blue');
+                return;
+            }
+
+            userClues.push(clueText);
+
+            getUsersRef().doc(currentUser.uid).update({
+                clues: userClues
+            }).then(() => {
+                showNotification("Indice enregistré", "L'indice a été ajouté à votre dossier.", 'blue');
+                updateCluesUI();
+            }).catch(err => {
+                console.error("Erreur sauvegarde indice :", err);
+            });
+        }
+
+        function updateCluesUI() {
+            const cluesList = document.getElementById('clues-list');
+            const clueSelect = document.getElementById('clue-select');
+            const shareClueBtn = document.getElementById('share-clue-btn');
+
+            if (userClues.length === 0) {
+                cluesList.innerHTML = '<p class="text-gray-600 text-xs italic">Aucun indice scanné pour l\'instant...</p>';
+                clueSelect.innerHTML = '<option value="">-- Sélectionner un indice --</option>';
+                shareClueBtn.disabled = true;
+                return;
+            }
+
+            cluesList.innerHTML = '';
+            userClues.forEach((clue, index) => {
+                const div = document.createElement('div');
+                div.className = "clue-item flex justify-between items-center";
+                div.innerHTML = `
+                    <span class="text-xs text-green-300 italic">${clue}</span>
+                    <button onclick="deleteClue(${index})" class="text-red-500 hover:text-red-300 text-xs">✕</button>
+                `;
+                cluesList.appendChild(div);
+            });
+
+            clueSelect.innerHTML = '<option value="">-- Sélectionner un indice --</option>';
+            userClues.forEach((clue, index) => {
+                const option = document.createElement('option');
+                option.value = index;
+                option.textContent = clue.length > 30 ? clue.substring(0, 30) + "..." : clue;
+                clueSelect.appendChild(option);
+            });
+
+            clueSelect.addEventListener('change', () => {
+                shareClueBtn.disabled = !clueSelect.value;
+                updateShareClueToOptions();
+            });
+
+            shareClueBtn.disabled = !clueSelect.value;
+            updateShareClueToOptions();
+        }
+
+        function deleteClue(index) {
+            if (!currentUser || index < 0 || index >= userClues.length) return;
+
+            userClues.splice(index, 1);
+            getUsersRef().doc(currentUser.uid).update({
+                clues: userClues
+            }).then(() => {
+                updateCluesUI();
+                showNotification("Indice supprimé", "L'indice a été retiré de votre dossier.", 'blue');
+            });
+        }
+
+        function updateShareClueToOptions() {
+            const shareClueTo = document.getElementById('share-clue-to');
+            const clueSelect = document.getElementById('clue-select');
+
+            if (!clueSelect.value) {
+                shareClueTo.innerHTML = '<option value="">-- Sélectionner un agent --</option>';
+                return;
+            }
+
+            const otherUsers = cachedUsers.filter(u => u.id !== currentUser.uid);
+            shareClueTo.innerHTML = '<option value="">-- Sélectionner un agent --</option>';
+            otherUsers.forEach(user => {
+                const option = document.createElement('option');
+                option.value = user.id;
+                option.textContent = (user.name || "Agent").toUpperCase();
+                shareClueTo.appendChild(option);
+            });
+        }
+
+        function shareClue() {
+            const clueSelect = document.getElementById('clue-select');
+            const shareClueTo = document.getElementById('share-clue-to');
+            const clueIndex = clueSelect.value;
+            const targetUserId = shareClueTo.value;
+
+            if (!clueIndex || !targetUserId) {
+                alert("Veuillez sélectionner un indice et un agent.");
+                return;
+            }
+
+            const clueText = userClues[clueIndex];
+            if (!clueText) return;
+
+            getPublicRef('messages').add({
+                text: `[INDICE] ${clueText}`,
+                senderId: currentUser.uid,
+                senderName: profileData.name || "Agent",
+                target: targetUserId,
+                ts: Date.now(),
+                type: 'clue'
+            }).then(() => {
+                showNotification("Indice partagé", `L'indice a été envoyé à ${(cachedUsers.find(u => u.id === targetUserId)?.name || "l'agent").toUpperCase()}.`, 'blue');
+                clueSelect.value = '';
+                shareClueTo.innerHTML = '<option value="">-- Sélectionner un agent --</option>';
+                document.getElementById('share-clue-btn').disabled = true;
+            }).catch(err => {
+                console.error("Erreur partage indice :", err);
+                alert("Erreur lors du partage de l'indice.");
+            });
+        }
+
+        // ======================
+        // GESTION MESSAGERIE
+        // ======================
+        function updateMessagingStatus() {
+            const statusEl = document.getElementById('messaging-status');
+            const chatSendBtn = document.getElementById('chat-send');
+            const chatInput = document.getElementById('chat-msg');
+
+            if (messagingEnabled) {
+                statusEl.textContent = "ACTIVE";
+                statusEl.className = "text-[9px] font-bold uppercase text-green-500";
+                chatSendBtn.disabled = false;
+                chatSendBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                chatInput.placeholder = "Message privé...";
+                applyStormEffect(false);
+            } else {
+                statusEl.textContent = "DÉSACTIVÉE";
+                statusEl.className = "text-[9px] font-bold uppercase text-red-500";
+                chatSendBtn.disabled = true;
+                chatSendBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                chatInput.placeholder = "Messagerie désactivée (Tempête)";
+                applyStormEffect(true);
+            }
+
+            if (currentUser && currentUser.uid === ADMIN_UID) {
+                getPublicRef('game').doc('settings').set({ messagingEnabled }, { merge: true });
+            }
+        }
+
+        function listenMessagingStatus() {
+            getPublicRef('game').doc('settings').onSnapshot(doc => {
+                if (doc.exists) {
+                    messagingEnabled = doc.data().messagingEnabled !== false;
+                    updateMessagingStatus();
+                }
+            });
+        }
+
+        // ======================
+        // GESTION AUTHENTIFICATION
+        // ======================
         function toggleAuthMode(isReg) {
             document.getElementById('login-fields').classList.toggle('hidden', isReg);
             document.getElementById('register-fields').classList.toggle('hidden', !isReg);
         }
 
-        document.getElementById('toggle-register').addEventListener('click', () => toggleAuthMode(true));
-        document.getElementById('toggle-login').addEventListener('click', () => toggleAuthMode(false));
-
-        document.getElementById('login-btn').addEventListener('click', () => {
-            const email = document.getElementById('email').value.trim();
-            const password = document.getElementById('password').value;
-            if (!email || !password) {
-                alert("Veuillez remplir tous les champs.");
-                return;
-            }
-            auth.signInWithEmailAndPassword(email, password)
-                .catch(err => {
-                    console.error("Erreur de connexion :", err);
-                    alert("Accès refusé. Vérifiez vos identifiants.");
-                });
-        });
-
-        document.getElementById('register-btn').addEventListener('click', () => {
-            const name = document.getElementById('reg-name').value.trim();
-            const email = document.getElementById('reg-email').value.trim();
-            const password = document.getElementById('reg-password').value;
-            if (!name || !email || !password) {
-                alert("Veuillez remplir tous les champs.");
-                return;
-            }
-            auth.createUserWithEmailAndPassword(email, password)
-                .then(cred => {
-                    getUsersRef().doc(cred.user.uid).set({
-                        name: name,
-                        role: cred.user.uid === ADMIN_UID ? "admin" : "joueur",
-                        notes: '',
-                        suspect: '',
-                        mission: '',
-                        ts: Date.now()
-                    });
-                })
-                .catch(err => {
-                    console.error("Erreur d'inscription :", err);
-                    alert("Erreur lors de l'inscription. Réessayez.");
-                });
-        });
-
-        // ===== GESTION DE LA DÉCONNEXION =====
         function logout() {
             if (confirm("Êtes-vous sûr de vouloir quitter la session ?")) {
+                stopQRCodeReader();
                 auth.signOut()
                     .then(() => {
-                        // Réinitialisation de l'interface
                         document.getElementById('auth-screen').classList.remove('hidden');
                         document.getElementById('main-app').classList.add('hidden');
-                        // Réinitialisation des variables
                         currentUser = null;
                         profileData = null;
-                        // Réinitialisation des onglets
+                        userClues = [];
                         document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
                         document.querySelectorAll('.tab-btn-main').forEach(b => b.classList.remove('active'));
                         document.getElementById('tab-game').classList.remove('hidden');
                         document.getElementById('nav-game').classList.add('active');
-                        // Réinitialisation des champs
                         document.getElementById('email').value = '';
                         document.getElementById('password').value = '';
                         document.getElementById('chat-to').value = '';
                         document.getElementById('chat-window').innerHTML = '';
-                        // Fermeture des modales
                         document.getElementById('modal-agent').classList.add('hidden');
-                        // Réinitialisation des écrans de phase
                         document.getElementById('lockdown-screen').classList.add('hidden');
                         document.getElementById('reveal-screen').classList.add('hidden');
+                        applyStormEffect(false);
                     })
                     .catch(err => {
                         console.error("Erreur de déconnexion :", err);
@@ -564,66 +1384,58 @@
             }
         }
 
-        // ===== GESTION DE L'ÉTAT DE L'UTILISATEUR =====
-        auth.onAuthStateChanged(user => {
-            if (user) {
-                currentUser = user;
-                document.getElementById('auth-screen').classList.add('hidden');
-                document.getElementById('main-app').classList.remove('hidden');
-                syncProfile();
-            } else {
-                document.getElementById('auth-screen').classList.remove('hidden');
-                document.getElementById('main-app').classList.add('hidden');
-                currentUser = null;
-            }
-        });
-
+        // ======================
+        // SYNCHRONISATION PROFIL
+        // ======================
         function syncProfile() {
             getUsersRef().doc(currentUser.uid).onSnapshot(doc => {
                 if (!doc.exists) return;
                 profileData = doc.data();
                 document.getElementById('user-display').innerText = (profileData.name || "Agent").toUpperCase();
 
-                // Activation du bouton d'envoi de chat
-                const chatSendBtn = document.getElementById('chat-send');
-                chatSendBtn.disabled = false;
-                chatSendBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                userClues = profileData.clues || [];
+                updateCluesUI();
 
-                // Affichage de l'onglet Admin si l'utilisateur est admin
+                const chatSendBtn = document.getElementById('chat-send');
+                chatSendBtn.disabled = !messagingEnabled;
+                chatSendBtn.classList.toggle('opacity-50', !messagingEnabled);
+                chatSendBtn.classList.toggle('cursor-not-allowed', !messagingEnabled);
+
                 if (profileData.role === "admin") {
                     document.getElementById('nav-admin').classList.remove('hidden');
                 }
 
-                // Mise à jour des champs du dossier
                 if (document.activeElement !== document.getElementById('notes-area')) {
                     document.getElementById('notes-area').value = profileData.notes || "";
                 }
                 if (document.activeElement !== document.getElementById('suspect-input')) {
                     document.getElementById('suspect-input').value = profileData.suspect || "";
                 }
-
-                // Pré-remplissage des champs de révélation
                 if (document.activeElement !== document.getElementById('final-suspect-input')) {
                     document.getElementById('final-suspect-input').value = profileData.suspect || "";
                 }
                 if (document.activeElement !== document.getElementById('final-notes-input')) {
                     document.getElementById('final-notes-input').value = profileData.notes || "";
                 }
-
-                // Affichage des objectifs secrets si l'utilisateur n'est pas admin
                 if (profileData.role !== "admin" && profileData.mission) {
                     document.getElementById('mission-section').classList.remove('hidden');
                     document.getElementById('mission-content').innerText = profileData.mission;
                 }
             });
             startListeners();
+            initQRCodeReader();
+            listenMessagingStatus();
+            listenDataLeakStatus();
+            listenUploadedFiles();
         }
 
-        // ===== ÉCOUTEURS FIREBASE =====
+        // ======================
+        // ÉCOUTEURS FIREBASE
+        // ======================
         function startListeners() {
             const isAdmin = currentUser && currentUser.uid === ADMIN_UID;
 
-            // Écouteur du timer
+            // Timer (écoute pour tous les utilisateurs)
             getPublicRef('game').doc('timer').onSnapshot(doc => {
                 if (doc.exists) {
                     timerVal = doc.data().val;
@@ -632,7 +1444,7 @@
                 }
             });
 
-            // Écouteur des alertes
+            // Alertes
             getPublicRef('alerts').onSnapshot(snap => {
                 const infoList = document.getElementById('info-list');
                 const alerts = snap.docs.map(d => d.data()).sort((a, b) => b.ts - a.ts);
@@ -664,7 +1476,7 @@
                 }
             });
 
-            // Écouteur des messages
+            // Messages
             getPublicRef('messages').onSnapshot(snap => {
                 allMessages = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.ts - b.ts);
                 let hasNewPrivate = false;
@@ -695,7 +1507,7 @@
                 renderMessages();
             });
 
-            // Écouteur des utilisateurs
+            // Utilisateurs
             getUsersRef().onSnapshot(snap => {
                 cachedUsers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 if (isAdmin) updateAdminUI(cachedUsers);
@@ -714,31 +1526,27 @@
                     chatToSelect.value = currentVal;
                 }
                 renderMessages();
+                updateShareClueToOptions();
             });
 
-            // Écouteur de la phase de jeu
+            // Phase de jeu
             getPublicRef('game').doc('status').onSnapshot(doc => {
                 const phase = doc.data()?.phase || 'none';
                 if (!isAdmin) {
                     document.getElementById('lockdown-screen').classList.toggle('hidden', phase !== 'lockdown');
-
                     const revealScreen = document.getElementById('reveal-screen');
                     if (phase === 'reveal') {
                         revealScreen.classList.remove('hidden');
                         if (document.getElementById('report-form').classList.contains('hidden')) return;
-
                         document.getElementById('reveal-loader-group').classList.remove('hidden');
                         document.getElementById('reveal-content-group').classList.add('hidden');
-
                         const progressBar = document.getElementById('reveal-progress');
                         progressBar.style.transition = 'none';
                         progressBar.style.width = '0%';
-
                         setTimeout(() => {
                             progressBar.style.transition = 'width 15s linear';
                             progressBar.style.width = '100%';
                         }, 50);
-
                         if (revealTimeout) clearTimeout(revealTimeout);
                         revealTimeout = setTimeout(() => {
                             document.getElementById('reveal-loader-group').classList.add('hidden');
@@ -754,7 +1562,9 @@
             });
         }
 
-        // ===== FONCTIONS D'AFFICHAGE =====
+        // ======================
+        // FONCTIONS D'AFFICHAGE
+        // ======================
         function renderMessages() {
             const chatWindow = document.getElementById('chat-window');
             const targetId = document.getElementById('chat-to').value;
@@ -775,6 +1585,11 @@
                     const timeStr = new Date(m.ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
                     const div = document.createElement('div');
                     div.className = `p-3 rounded-lg max-w-[90%] ${isByMe ? 'chat-bubble-me self-end ml-auto' : 'chat-bubble-them self-start mr-auto'}`;
+
+                    if (m.type === 'clue') {
+                        div.className += " border-l-2 border-green-500";
+                    }
+
                     div.innerHTML = `
                         <div class="flex justify-between items-center mb-1 gap-4">
                             <span class="text-[8px] font-black uppercase ${isByMe ? 'text-blue-400' : 'text-gray-400'}">${isByMe ? 'Moi' : (m.senderName || 'Agent')}</span>
@@ -812,10 +1627,24 @@
             display.innerText = timerVal >= 3600
                 ? `${h}:${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`
                 : `${m}:${s < 10 ? '0' : ''}${s}`;
+
+            // Vérifie si on est à 1 minute de la fin
+            if (timerVal <= 60 && timerVal > 0 && timerRunning && !alarmPlayed) {
+                playAlarmSound();
+                alarmPlayed = true;
+            } else if (timerVal > 60 || !timerRunning) {
+                alarmPlayed = false;
+            }
         }
 
-        // ===== FONCTIONS D'ACTION =====
+        // ======================
+        // FONCTIONS D'ACTION
+        // ======================
         function sendChatMessage() {
+            if (!messagingEnabled) {
+                alert("La messagerie est désactivée par le QG (tempête en cours).");
+                return;
+            }
             const msgInput = document.getElementById('chat-msg');
             const text = msgInput.value.trim();
             const target = document.getElementById('chat-to').value;
@@ -923,43 +1752,164 @@
             document.getElementById(`nav-${tab}`).classList.add('active');
         }
 
-        // ===== ÉCOUTEURS D'ÉVÉNEMENTS =====
+        function stopQRCodeReader() {
+            if (qrCodeReader) {
+                qrCodeReader.reset();
+                qrCodeReader = null;
+            }
+            const video = document.getElementById('qr-video');
+            const stream = video.srcObject;
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                video.srcObject = null;
+            }
+            document.getElementById('start-qr-btn').classList.remove('hidden');
+            document.getElementById('stop-qr-btn').classList.add('hidden');
+            document.getElementById('qr-video-container').classList.add('hidden');
+            document.getElementById('qr-result').textContent = "";
+        }
+
+        // ======================
+        // ÉCOUTEURS D'ÉVÉNEMENTS
+        // ======================
+        document.getElementById('toggle-register').addEventListener('click', () => toggleAuthMode(true));
+        document.getElementById('toggle-login').addEventListener('click', () => toggleAuthMode(false));
+        document.getElementById('login-btn').addEventListener('click', () => {
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+            if (!email || !password) {
+                alert("Veuillez remplir tous les champs.");
+                return;
+            }
+            auth.signInWithEmailAndPassword(email, password)
+                .catch(err => {
+                    console.error("Erreur de connexion :", err);
+                    alert("Accès refusé. Vérifiez vos identifiants.");
+                });
+        });
+        document.getElementById('register-btn').addEventListener('click', () => {
+            const name = document.getElementById('reg-name').value.trim();
+            const email = document.getElementById('reg-email').value.trim();
+            const password = document.getElementById('reg-password').value;
+            if (!name || !email || !password) {
+                alert("Veuillez remplir tous les champs.");
+                return;
+            }
+            auth.createUserWithEmailAndPassword(email, password)
+                .then(cred => {
+                    getUsersRef().doc(cred.user.uid).set({
+                        name: name,
+                        role: cred.user.uid === ADMIN_UID ? "admin" : "joueur",
+                        notes: '',
+                        suspect: '',
+                        mission: '',
+                        clues: [],
+                        ts: Date.now()
+                    });
+                })
+                .catch(err => {
+                    console.error("Erreur d'inscription :", err);
+                    alert("Erreur lors de l'inscription. Réessayez.");
+                });
+        });
+        document.getElementById('logout-btn').addEventListener('click', logout);
         document.getElementById('chat-msg').addEventListener('keydown', (e) => {
             if (e.key === 'Enter') sendChatMessage();
         });
-
         document.getElementById('chat-send').addEventListener('click', sendChatMessage);
         document.getElementById('save-investigation').addEventListener('click', saveInvestigation);
         document.getElementById('submit-final-report').addEventListener('click', submitFinalReport);
         document.getElementById('close-modal-agent').addEventListener('click', closeAgentModal);
         document.getElementById('save-mission-btn').addEventListener('click', saveAgentMission);
-        document.getElementById('logout-btn').addEventListener('click', logout);
-
+        document.getElementById('disable-messaging').addEventListener('click', () => {
+            if (currentUser && currentUser.uid === ADMIN_UID) {
+                messagingEnabled = false;
+                updateMessagingStatus();
+            }
+        });
+        document.getElementById('enable-messaging').addEventListener('click', () => {
+            if (currentUser && currentUser.uid === ADMIN_UID) {
+                messagingEnabled = true;
+                updateMessagingStatus();
+            }
+        });
+        document.getElementById('enable-data-leak').addEventListener('click', () => {
+            if (currentUser && currentUser.uid === ADMIN_UID) {
+                dataLeakEnabled = true;
+                updateDataLeakStatus();
+            }
+        });
+        document.getElementById('disable-data-leak').addEventListener('click', () => {
+            if (currentUser && currentUser.uid === ADMIN_UID) {
+                dataLeakEnabled = false;
+                updateDataLeakStatus();
+            }
+        });
+        document.getElementById('add-selected-file').addEventListener('click', addLeakedFile);
         document.getElementById('phase-none').addEventListener('click', () => setPhase('none'));
         document.getElementById('phase-lockdown').addEventListener('click', () => setPhase('lockdown'));
         document.getElementById('phase-reveal').addEventListener('click', () => setPhase('reveal'));
         document.getElementById('timer-toggle-btn').addEventListener('click', toggleTimer);
         document.getElementById('apply-timer').addEventListener('click', updateTimerFromInput);
         document.getElementById('send-alert').addEventListener('click', sendAlert);
-
         document.getElementById('nav-game').addEventListener('click', () => switchTab('game'));
         document.getElementById('nav-dossier').addEventListener('click', () => switchTab('dossier'));
         document.getElementById('nav-admin').addEventListener('click', () => switchTab('admin'));
+        document.getElementById('share-clue-btn').addEventListener('click', shareClue);
+        document.getElementById('fullscreen-timer-btn').addEventListener('click', toggleFullscreenTimer);
+        document.getElementById('timer-display').addEventListener('click', toggleFullscreenTimer);
+        document.getElementById('look-btn').addEventListener('click', () => {
+            document.getElementById('data-leak-notification').classList.add('hidden');
+        });
+        document.getElementById('disable-btn').addEventListener('click', () => {
+            if (currentUser && currentUser.uid === ADMIN_UID) {
+                dataLeakEnabled = false;
+                updateDataLeakStatus();
+            }
+            document.getElementById('data-leak-notification').classList.add('hidden');
+        });
 
-        // Mise à jour de l'horloge en temps réel
+        // Fermer le plein écran avec la touche Escape
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && isFullscreenTimer) {
+                toggleFullscreenTimer();
+            }
+        });
+
+        // Horloge en temps réel
         setInterval(() => {
             document.getElementById('real-clock').innerText = new Date().toLocaleTimeString();
         }, 1000);
 
-        // Décrémentation du timer si actif (admin seulement)
+        // Timer (mise à jour pour tous les utilisateurs)
         setInterval(() => {
-            if (timerRunning && timerVal > 0 && currentUser && currentUser.uid === ADMIN_UID) {
+            if (timerRunning && timerVal > 0) {
                 timerVal--;
-                getPublicRef('game').doc('timer').update({ val: timerVal });
+                updateTimerUI();
+                if (currentUser && currentUser.uid === ADMIN_UID) {
+                    getPublicRef('game').doc('timer').update({ val: timerVal });
+                }
             }
         }, 1000);
 
-        // ===== PWA - SERVICE WORKER =====
+        // État de connexion
+        auth.onAuthStateChanged(user => {
+            if (user) {
+                currentUser = user;
+                document.getElementById('auth-screen').classList.add('hidden');
+                document.getElementById('main-app').classList.remove('hidden');
+                syncProfile();
+            } else {
+                document.getElementById('auth-screen').classList.remove('hidden');
+                document.getElementById('main-app').classList.add('hidden');
+                currentUser = null;
+                userClues = [];
+                stopQRCodeReader();
+                applyStormEffect(false);
+            }
+        });
+
+        // PWA - Service Worker
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('sw.js')
