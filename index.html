@@ -13,7 +13,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-storage-compat.js"></script>
 
-    <!-- jsQR pour le lecteur QR (léger et efficace) -->
+    <!-- jsQR pour le lecteur QR -->
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 
     <style>
@@ -318,9 +318,20 @@
             margin-top: 0.5rem;
         }
 
+        /* Style pour les indices avec images */
+        .clue-item img {
+            max-width: 100px;
+            max-height: 60px;
+            border-radius: 4px;
+            margin-right: 0.5rem;
+        }
+
         .clue-item {
             border-bottom: 1px solid #333;
             padding: 8px 0;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
         }
 
         .clue-item:last-child {
@@ -551,6 +562,50 @@
             border-radius: 4px;
             cursor: pointer;
             font-weight: bold;
+        }
+
+        /* Style pour la section "Diffuser une image + texte" */
+        #admin-image-broadcast {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid #333;
+        }
+
+        #admin-image-broadcast h4 {
+            color: var(--color-purple);
+            font-size: 0.8rem;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+        }
+
+        #image-url-input, #image-text-input {
+            width: 100%;
+            padding: 0.5rem;
+            background: #000;
+            border: 1px solid #444;
+            color: #eee;
+            font-size: 0.8rem;
+            margin-bottom: 0.5rem;
+        }
+
+        #image-text-input {
+            min-height: 60px;
+        }
+
+        #send-image-btn {
+            background: var(--color-purple);
+            color: white;
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            width: 100%;
+        }
+
+        #send-image-btn:hover {
+            background: #8a4bd7;
         }
     </style>
 </head>
@@ -860,10 +915,9 @@
             <div class="terminal-card p-5 border-l-4 border-orange-600 mb-6">
                 <h3 class="text-orange-500 font-black text-[10px] uppercase mb-4 tracking-widest">Nouvelle Alerte Générale</h3>
                 <textarea id="admin-msg" class="w-full h-32 bg-black border border-gray-800 p-2 text-xs mb-2 outline-none text-gray-300" placeholder="Transmission..." aria-label="Message d'alerte"></textarea>
-                <!-- NOUVELLE SECTION : Envoi d'image + texte -->
                 <div id="admin-image-broadcast">
                     <h4>Diffuser une image + texte</h4>
-                    <input type="text" id="image-url-input" placeholder="Lien de l'image (URL)" class="mb-2">
+                    <input type="text" id="image-url-input" placeholder="Lien de l'image (URL)">
                     <textarea id="image-text-input" placeholder="Texte accompagnateur (optionnel)"></textarea>
                     <button id="send-image-btn">Diffuser l'image</button>
                 </div>
@@ -967,6 +1021,10 @@
         // ======================
         // FONCTIONS UTILITAIRES
         // ======================
+        function generateRandomDataName() {
+            return `Data-${Math.floor(Math.random() * 1000).toString().padStart(3, '0')}`;
+        }
+
         function showNotification(title, text, type = 'red', targetId = null) {
             const banner = document.getElementById('notification-banner');
             const iconCont = document.getElementById('notif-icon-container');
@@ -1177,6 +1235,7 @@
             const select = document.getElementById('available-files-select');
             select.innerHTML = '<option value="">-- Sélectionner un fichier --</option>';
 
+            // On affiche TOUS les fichiers uploadés par TOUS les joueurs
             allUploadedFiles.forEach((file, index) => {
                 const option = document.createElement('option');
                 option.value = index;
@@ -1197,6 +1256,7 @@
         }
 
         function listenUploadedFiles() {
+            // Écouter TOUS les fichiers uploadés par TOUS les joueurs
             getPublicRef('uploaded_files').onSnapshot(snap => {
                 allUploadedFiles = snap.docs.map(doc => doc.data());
                 updateAvailableFilesList();
@@ -1266,14 +1326,17 @@
 
                             // Si c'est une URL d'image, on l'affiche
                             if (qrData.startsWith('http') && (qrData.includes('.jpg') || qrData.includes('.jpeg') || qrData.includes('.png') || qrData.includes('.gif'))) {
+                                // Générer un nom aléatoire pour l'image
+                                const randomName = generateRandomDataName();
+
                                 // Afficher l'image dans une modal
                                 const modal = document.getElementById('scanned-image-modal');
                                 const img = document.getElementById('scanned-image');
                                 img.src = qrData;
                                 modal.classList.remove('hidden');
 
-                                // Ajouter comme indice
-                                addClue(qrData);
+                                // Ajouter comme indice avec le nom aléatoire
+                                addClue(qrData, randomName);
                             } else {
                                 // Sinon, on ajoute juste le texte
                                 addClue(qrData);
@@ -1358,39 +1421,71 @@
                 return;
             }
 
-            // Crée une alerte avec l'image et le texte
-            const alertText = imageText || "Image partagée par le QG";
-            const alertWithImage = {
-                text: alertText,
-                imageUrl: imageUrl,
-                ts: Date.now(),
-                type: 'image'
-            };
+            // Générer un nom aléatoire pour l'image
+            const randomName = generateRandomDataName();
 
-            getPublicRef('alerts').add(alertWithImage)
-                .then(() => {
-                    document.getElementById('image-url-input').value = '';
-                    document.getElementById('image-text-input').value = '';
-                    showNotification("Image diffusée", "L'image a été envoyée à tous les agents.", 'green');
-                })
-                .catch(err => {
-                    console.error("Erreur diffusion image :", err);
-                    alert("Erreur lors de la diffusion de l'image.");
-                });
+            // Ajouter le fichier à la liste des fichiers uploadés (pour la fuite de données)
+            getPublicRef('uploaded_files').add({
+                name: randomName,
+                url: imageUrl,
+                ts: Date.now()
+            }).then(() => {
+                // Crée une alerte avec l'image et le texte
+                const alertText = imageText || "Image partagée par le QG";
+                const alertWithImage = {
+                    text: alertText,
+                    imageUrl: imageUrl,
+                    name: randomName,
+                    ts: Date.now(),
+                    type: 'image'
+                };
+
+                getPublicRef('alerts').add(alertWithImage)
+                    .then(() => {
+                        document.getElementById('image-url-input').value = '';
+                        document.getElementById('image-text-input').value = '';
+                        showNotification("Image diffusée", "L'image a été envoyée à tous les agents.", 'green');
+                    })
+                    .catch(err => {
+                        console.error("Erreur diffusion image :", err);
+                        alert("Erreur lors de la diffusion de l'image.");
+                    });
+            }).catch(err => {
+                console.error("Erreur ajout fichier :", err);
+                alert("Erreur lors de l'ajout du fichier.");
+            });
         }
 
         // ======================
         // GESTION DES INDICES
         // ======================
-        function addClue(clueText) {
+        function addClue(clueText, customName = null) {
             if (!currentUser) return;
 
-            if (userClues.includes(clueText)) {
+            // Si c'est une URL d'image, on génère un nom aléatoire si non fourni
+            let displayName = customName;
+            if (!displayName && clueText.startsWith('http') && (clueText.includes('.jpg') || clueText.includes('.jpeg') || clueText.includes('.png') || clueText.includes('.gif'))) {
+                displayName = generateRandomDataName();
+            }
+
+            // Vérifier si l'indice existe déjà (par URL ou texte)
+            const clueExists = userClues.some(clue =>
+                (clue.url && clue.url === clueText) ||
+                (!clue.url && clue.text === clueText)
+            );
+
+            if (clueExists) {
                 showNotification("Indice déjà enregistré", "Cet indice a déjà été scanné.", 'blue');
                 return;
             }
 
-            userClues.push(clueText);
+            // Ajouter l'indice avec son nom
+            const newClue = {
+                text: displayName || clueText,
+                url: clueText.startsWith('http') ? clueText : null
+            };
+
+            userClues.push(newClue);
 
             getUsersRef().doc(currentUser.uid).update({
                 clues: userClues
@@ -1417,20 +1512,20 @@
             cluesList.innerHTML = '';
             userClues.forEach((clue, index) => {
                 const div = document.createElement('div');
-                div.className = "clue-item flex justify-between items-center";
+                div.className = "clue-item";
 
-                // Si c'est une URL d'image, on l'affiche comme lien
-                if (clue.startsWith('http') && (clue.includes('.jpg') || clue.includes('.jpeg') || clue.includes('.png') || clue.includes('.gif'))) {
+                if (clue.url) {
+                    // C'est une image
                     div.innerHTML = `
-                        <span class="text-xs text-green-300 italic">
-                            <a href="${clue}" target="_blank" rel="noopener" class="text-blue-400 underline">Image: ${clue.split('/').pop()}</a>
-                        </span>
-                        <button onclick="deleteClue(${index})" class="text-red-500 hover:text-red-300 text-xs">✕</button>
+                        <img src="${clue.url}" alt="${clue.text}" onerror="this.style.display=\'none\'">
+                        <span class="text-xs text-green-300">${clue.text}</span>
+                        <button onclick="deleteClue(${index})" class="text-red-500 hover:text-red-300 text-xs ml-auto">✕</button>
                     `;
                 } else {
+                    // C'est du texte
                     div.innerHTML = `
-                        <span class="text-xs text-green-300 italic">${clue}</span>
-                        <button onclick="deleteClue(${index})" class="text-red-500 hover:text-red-300 text-xs">✕</button>
+                        <span class="text-xs text-green-300 italic">${clue.text}</span>
+                        <button onclick="deleteClue(${index})" class="text-red-500 hover:text-red-300 text-xs ml-auto">✕</button>
                     `;
                 }
                 cluesList.appendChild(div);
@@ -1440,7 +1535,7 @@
             userClues.forEach((clue, index) => {
                 const option = document.createElement('option');
                 option.value = index;
-                option.textContent = clue.length > 30 ? clue.substring(0, 30) + "..." : clue;
+                option.textContent = clue.text.length > 30 ? clue.text.substring(0, 30) + "..." : clue.text;
                 clueSelect.appendChild(option);
             });
 
@@ -1495,9 +1590,10 @@
                 return;
             }
 
-            const clueText = userClues[clueIndex];
-            if (!clueText) return;
+            const clue = userClues[clueIndex];
+            if (!clue) return;
 
+            let clueText = clue.url || clue.text;
             getPublicRef('messages').add({
                 text: `[INDICE] ${clueText}`,
                 senderId: currentUser.uid,
@@ -1603,6 +1699,7 @@
                 profileData = doc.data();
                 document.getElementById('user-display').innerText = (profileData.name || "Agent").toUpperCase();
 
+                // Charger les indices avec leurs noms
                 userClues = profileData.clues || [];
                 updateCluesUI();
 
@@ -1672,7 +1769,7 @@
                                     <span class="text-[8px] text-gray-700">${dateStr}</span>
                                 </div>
                                 <div class="text-red-100 mb-2">${a.text || ""}</div>
-                                ${a.imageUrl ? `<img src="${a.imageUrl}" alt="Image partagée" class="alert-image" onerror="this.style.display='none'">` : ''}
+                                ${a.imageUrl ? `<img src="${a.imageUrl}" alt="${a.name || 'Image'}" class="alert-image" onerror="this.style.display='none'">` : ''}
                             `;
                         } else {
                             div.innerHTML = `
