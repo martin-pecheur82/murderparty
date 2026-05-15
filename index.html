@@ -292,6 +292,170 @@
             background: rgba(185, 28, 28, 0.4);
         }
 
+        /* Notification de fuite de données (PLEIN ÉCRAN) */
+        #data-leak-notification {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 2rem;
+            color: var(--color-green);
+            border: 2px solid var(--color-green);
+            box-sizing: border-box;
+        }
+
+        #data-leak-notification.hidden {
+            display: none;
+        }
+
+        #data-leak-notification h1 {
+            font-size: 2.5rem;
+            font-weight: bold;
+            text-shadow: 0 0 20px rgba(34, 197, 94, 0.8);
+            margin-bottom: 1.5rem;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+
+        #data-leak-notification p {
+            font-size: 1.2rem;
+            margin-bottom: 2rem;
+        }
+
+        #data-leak-notification .buttons {
+            display: flex;
+            gap: 1.5rem;
+        }
+
+        #data-leak-notification button {
+            padding: 0.75rem 1.5rem;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: all 0.2s ease;
+            border: 1px solid var(--color-green);
+        }
+
+        #data-leak-notification #look-btn {
+            background: var(--color-green);
+            color: black;
+        }
+
+        #data-leak-notification #disable-btn {
+            background: transparent;
+            color: var(--color-green);
+        }
+
+        /* Encadré des fichiers fuités (en bas) */
+        #leaked-files-container {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: #111;
+            border-top: 2px solid var(--color-green);
+            padding: 1rem;
+            z-index: 1500;
+            display: none;
+        }
+
+        #leaked-files-container.visible {
+            display: block;
+        }
+
+        #leaked-files-container h3 {
+            color: var(--color-green);
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        #leaked-files-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        #leaked-files-list .file-item {
+            background: #000;
+            border: 1px solid var(--color-green);
+            padding: 0.3rem 0.5rem;
+            font-size: 0.7rem;
+            color: var(--color-green);
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            max-width: 100px;
+        }
+
+        #leaked-files-list .file-item img {
+            max-width: 80px;
+            max-height: 60px;
+            border-radius: 4px;
+            margin-bottom: 0.2rem;
+        }
+
+        /* Style pour les images dans l'admin */
+        #admin-leaked-files-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            max-height: 150px;
+            overflow-y-auto;
+            margin-top: 0.5rem;
+        }
+
+        #admin-leaked-files-list .file-item {
+            background: #000;
+            border: 1px solid var(--color-purple);
+            padding: 0.3rem;
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            max-width: 100px;
+            position: relative;
+        }
+
+        #admin-leaked-files-list .file-item img {
+            max-width: 80px;
+            max-height: 60px;
+            border-radius: 4px;
+        }
+
+        #admin-leaked-files-list .file-item .remove-btn {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: var(--color-red);
+            color: white;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            font-size: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
         /* Modal pour la caméra */
         #camera-modal {
             position: fixed;
@@ -450,7 +614,7 @@
         </button>
     </div>
 
-    <!-- NOTIFICATION FUITE DE DONNÉES -->
+    <!-- NOTIFICATION FUITE DE DONNÉES (PLEIN ÉCRAN) -->
     <div id="data-leak-notification" class="hidden">
         <h1>⚠️ FUITE DE DONNÉES DÉTECTÉE ⚠️</h1>
         <p>Une fuite de données a été identifiée par le QG.<br>Des fichiers ont été exposés.</p>
@@ -460,7 +624,7 @@
         </div>
     </div>
 
-    <!-- ENCADRÉ FICHIERS FUITÉS -->
+    <!-- ENCADRÉ FICHIERS FUITÉS (EN BAS) -->
     <div id="leaked-files-container">
         <h3>📁 Fichiers exposés (Fuite de données)</h3>
         <div id="leaked-files-list"></div>
@@ -828,6 +992,7 @@
         let dataLeakEnabled = false;
         let leakedFiles = [];
         let allUploadedFiles = [];
+        let cameraStream = null;
 
         // ======================
         // FONCTIONS UTILITAIRES
@@ -947,21 +1112,23 @@
         }
 
         // ======================
-        // GESTION DE LA FUITE DE DONNÉES
+        // GESTION DE LA FUITE DE DONNÉES (CORRIGÉE)
         // ======================
         function updateDataLeakStatus() {
             const leakContainer = document.getElementById('leaked-files-container');
             const leakNotification = document.getElementById('data-leak-notification');
 
+            // Affiche la notification PLEIN ÉCRAN uniquement si l'admin a activé la fuite
             if (dataLeakEnabled) {
-                leakContainer.classList.add('visible');
                 leakNotification.classList.remove('hidden');
+                leakContainer.classList.add('visible');
                 renderLeakedFiles();
             } else {
-                leakContainer.classList.remove('visible');
                 leakNotification.classList.add('hidden');
+                leakContainer.classList.remove('visible');
             }
 
+            // Sauvegarde dans Firestore
             if (currentUser && currentUser.uid === ADMIN_UID) {
                 getPublicRef('game').doc('settings').set({
                     dataLeakEnabled,
@@ -1069,10 +1236,8 @@
         }
 
         // ======================
-        // LECTEUR QR CODE (CORRIGÉ + MODAL)
+        // LECTEUR QR CODE (FONCTIONNEL)
         // ======================
-        let cameraStream = null;
-
         function showCameraModal() {
             document.getElementById('camera-modal').classList.remove('hidden');
         }
@@ -1081,60 +1246,56 @@
             document.getElementById('camera-modal').classList.add('hidden');
         }
 
-        function initQRCodeReader() {
+        async function startQRScanner() {
             const video = document.getElementById('qr-video');
             const resultDiv = document.getElementById('qr-result');
             const startBtn = document.getElementById('start-qr-btn');
             const stopBtn = document.getElementById('stop-qr-btn');
             const videoContainer = document.getElementById('qr-video-container');
-            const allowBtn = document.getElementById('allow-camera-btn');
-            const denyBtn = document.getElementById('deny-camera-btn');
 
-            if (!navigator.mediaDevices || !window.ZXing) {
-                resultDiv.textContent = "Lecteur QR non supporté sur cet appareil.";
-                startBtn.disabled = true;
-                return;
-            }
-
-            // Gestion de la modal de permission
-            startBtn.addEventListener('click', showCameraModal);
-            allowBtn.addEventListener('click', async () => {
-                hideCameraModal();
-                try {
-                    const stream = await navigator.mediaDevices.getUserMedia({
-                        video: { facingMode: 'environment' }
-                    });
-                    cameraStream = stream;
-                    video.srcObject = stream;
-                    video.play();
-                    startBtn.classList.add('hidden');
-                    stopBtn.classList.remove('hidden');
-                    videoContainer.classList.remove('hidden');
-                    resultDiv.textContent = "Scannez un QR code...";
-
-                    qrCodeReader = new ZXing.BrowserQRCodeReader();
-                    await qrCodeReader.decodeFromVideoDevice(
-                        undefined,
-                        video,
-                        (result, error) => {
-                            if (result) {
-                                resultDiv.textContent = `Indice détecté : ${result.text}`;
-                                addClue(result.text);
-                                stopQRCodeReader();
-                            }
-                            if (error) console.error("Erreur QR :", error);
-                        }
-                    );
-                } catch (error) {
-                    console.error("Erreur accès caméra :", error);
-                    resultDiv.textContent = "Erreur : Impossible d'accéder à la caméra.";
-                    stopQRCodeReader();
+            try {
+                // Vérifie si l'API est disponible
+                if (!navigator.mediaDevices || !window.ZXing) {
+                    resultDiv.textContent = "Lecteur QR non supporté sur cet appareil.";
+                    startBtn.disabled = true;
+                    return;
                 }
-            });
 
-            denyBtn.addEventListener('click', hideCameraModal);
+                // Demande l'accès à la caméra
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'environment' } // Caméra arrière par défaut
+                });
 
-            stopBtn.addEventListener('click', stopQRCodeReader);
+                cameraStream = stream;
+                video.srcObject = stream;
+                video.play();
+
+                startBtn.classList.add('hidden');
+                stopBtn.classList.remove('hidden');
+                videoContainer.classList.remove('hidden');
+                resultDiv.textContent = "Scannez un QR code...";
+
+                // Initialise le lecteur ZXing
+                qrCodeReader = new ZXing.BrowserQRCodeReader();
+                await qrCodeReader.decodeFromVideoDevice(
+                    undefined,
+                    video,
+                    (result, error) => {
+                        if (result) {
+                            resultDiv.textContent = `Indice détecté : ${result.text}`;
+                            addClue(result.text);
+                            stopQRCodeReader();
+                        }
+                        if (error) {
+                            console.error("Erreur QR :", error);
+                        }
+                    }
+                );
+            } catch (error) {
+                console.error("Erreur accès caméra :", error);
+                resultDiv.textContent = "Erreur : Impossible d'accéder à la caméra. Vérifiez les permissions.";
+                stopQRCodeReader();
+            }
         }
 
         function stopQRCodeReader() {
@@ -1152,6 +1313,21 @@
             document.getElementById('stop-qr-btn').classList.add('hidden');
             document.getElementById('qr-video-container').classList.add('hidden');
             document.getElementById('qr-result').textContent = "";
+        }
+
+        function initQRCodeReader() {
+            const startBtn = document.getElementById('start-qr-btn');
+            const stopBtn = document.getElementById('stop-qr-btn');
+            const allowBtn = document.getElementById('allow-camera-btn');
+            const denyBtn = document.getElementById('deny-camera-btn');
+
+            startBtn.addEventListener('click', showCameraModal);
+            allowBtn.addEventListener('click', async () => {
+                hideCameraModal();
+                await startQRScanner();
+            });
+            denyBtn.addEventListener('click', hideCameraModal);
+            stopBtn.addEventListener('click', stopQRCodeReader);
         }
 
         // ======================
@@ -1388,6 +1564,7 @@
                         document.getElementById('modal-agent').classList.add('hidden');
                         document.getElementById('lockdown-screen').classList.add('hidden');
                         document.getElementById('reveal-screen').classList.add('hidden');
+                        document.getElementById('data-leak-notification').classList.add('hidden');
                         applyStormEffect(false);
                     })
                     .catch(err => {
@@ -1860,7 +2037,7 @@
         document.getElementById('timer-toggle-btn').addEventListener('click', toggleTimer);
         document.getElementById('apply-timer').addEventListener('click', updateTimerFromInput);
         document.getElementById('send-alert').addEventListener('click', sendAlert);
-        document.getElementById('send-image-btn').addEventListener('click', sendImageBroadcast); // NOUVEAU
+        document.getElementById('send-image-btn').addEventListener('click', sendImageBroadcast);
         document.getElementById('nav-game').addEventListener('click', () => switchTab('game'));
         document.getElementById('nav-dossier').addEventListener('click', () => switchTab('dossier'));
         document.getElementById('nav-admin').addEventListener('click', () => switchTab('admin'));
