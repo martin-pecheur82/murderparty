@@ -6,14 +6,10 @@
     <meta name="theme-color" content="#0a0a0a">
     <title>Murder Party - Système Global</title>
     <script src="https://cdn.tailwindcss.com"></script>
-
-    <!-- Firebase Compat -->
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-storage-compat.js"></script>
-
-    <!-- jsQR pour le lecteur QR -->
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 
     <style>
@@ -30,169 +26,81 @@
             color: #e5e5e5;
             font-family: 'Courier New', Courier, monospace;
             overflow-x: hidden;
-            transition: box-shadow 0.5s ease;
-            will-change: box-shadow;
         }
 
-        /* Effet de glitch pour la tempête */
-        .glitch-effect {
-            position: relative;
-            animation: glitch-skew 0.5s infinite linear alternate-reverse;
-        }
-        .glitch-effect::before,
-        .glitch-effect::after {
+        .glitch-effect { position: relative; animation: glitch-skew 0.5s infinite linear alternate-reverse; }
+        .glitch-effect::before, .glitch-effect::after {
             content: attr(data-text);
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: transparent;
-            opacity: 0.8;
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: transparent; opacity: 0.8;
         }
-        .glitch-effect::before {
-            left: 2px;
-            text-shadow: -2px 0 #ff0040;
-            clip: rect(44px, 450px, 56px, 0);
-            animation: glitch-anim 0.5s infinite linear alternate-reverse;
-        }
-        .glitch-effect::after {
-            left: -2px;
-            text-shadow: 2px 0 #00ffff;
-            clip: rect(44px, 450px, 56px, 0);
-            animation: glitch-anim2 0.5s infinite linear alternate-reverse;
-        }
+        .glitch-effect::before { left: 2px; text-shadow: -2px 0 #ff0040; clip: rect(44px, 450px, 56px, 0); animation: glitch-anim 0.5s infinite linear alternate-reverse; }
+        .glitch-effect::after { left: -2px; text-shadow: 2px 0 #00ffff; clip: rect(44px, 450px, 56px, 0); animation: glitch-anim2 0.5s infinite linear alternate-reverse; }
 
         @keyframes glitch-anim {
-            0% { clip: rect(31px, 9999px, 94px, 0); transform: skew(0.5deg); }
-            5% { clip: rect(70px, 9999px, 71px, 0); transform: skew(0.5deg); }
-            10% { clip: rect(29px, 9999px, 24px, 0); transform: skew(0.5deg); }
-            15% { clip: rect(64px, 9999px, 51px, 0); transform: skew(0.5deg); }
-            20% { clip: rect(22px, 9999px, 57px, 0); transform: skew(0.5deg); }
-            25% { clip: rect(91px, 9999px, 29px, 0); transform: skew(0.5deg); }
-            30% { clip: rect(5px, 9999px, 14px, 0); transform: skew(0.5deg); }
-            35% { clip: rect(52px, 9999px, 84px, 0); transform: skew(0.5deg); }
-            40% { clip: rect(88px, 9999px, 19px, 0); transform: skew(0.5deg); }
-            45% { clip: rect(31px, 9999px, 75px, 0); transform: skew(0.5deg); }
-            50% { clip: rect(62px, 9999px, 32px, 0); transform: skew(0.5deg); }
-            55% { clip: rect(18px, 9999px, 96px, 0); transform: skew(0.5deg); }
-            60% { clip: rect(43px, 9999px, 68px, 0); transform: skew(0.5deg); }
-            65% { clip: rect(79px, 9999px, 11px, 0); transform: skew(0.5deg); }
-            70% { clip: rect(26px, 9999px, 87px, 0); transform: skew(0.5deg); }
-            75% { clip: rect(55px, 9999px, 42px, 0); transform: skew(0.5deg); }
-            80% { clip: rect(8px, 9999px, 63px, 0); transform: skew(0.5deg); }
-            85% { clip: rect(71px, 9999px, 38px, 0); transform: skew(0.5deg); }
-            90% { clip: rect(34px, 9999px, 91px, 0); transform: skew(0.5deg); }
-            95% { clip: rect(47px, 9999px, 16px, 0); transform: skew(0.5deg); }
+            0% { clip: rect(31px, 9999px, 94px, 0); transform: skew(0.5deg); } 5% { clip: rect(70px, 9999px, 71px, 0); transform: skew(0.5deg); }
+            10% { clip: rect(29px, 9999px, 24px, 0); transform: skew(0.5deg); } 15% { clip: rect(64px, 9999px, 51px, 0); transform: skew(0.5deg); }
+            20% { clip: rect(22px, 9999px, 57px, 0); transform: skew(0.5deg); } 25% { clip: rect(91px, 9999px, 29px, 0); transform: skew(0.5deg); }
+            30% { clip: rect(5px, 9999px, 14px, 0); transform: skew(0.5deg); } 35% { clip: rect(52px, 9999px, 84px, 0); transform: skew(0.5deg); }
+            40% { clip: rect(88px, 9999px, 19px, 0); transform: skew(0.5deg); } 45% { clip: rect(31px, 9999px, 75px, 0); transform: skew(0.5deg); }
+            50% { clip: rect(62px, 9999px, 32px, 0); transform: skew(0.5deg); } 55% { clip: rect(18px, 9999px, 96px, 0); transform: skew(0.5deg); }
+            60% { clip: rect(43px, 9999px, 68px, 0); transform: skew(0.5deg); } 65% { clip: rect(79px, 9999px, 11px, 0); transform: skew(0.5deg); }
+            70% { clip: rect(26px, 9999px, 87px, 0); transform: skew(0.5deg); } 75% { clip: rect(55px, 9999px, 42px, 0); transform: skew(0.5deg); }
+            80% { clip: rect(8px, 9999px, 63px, 0); transform: skew(0.5deg); } 85% { clip: rect(71px, 9999px, 38px, 0); transform: skew(0.5deg); }
+            90% { clip: rect(34px, 9999px, 91px, 0); transform: skew(0.5deg); } 95% { clip: rect(47px, 9999px, 16px, 0); transform: skew(0.5deg); }
             100% { clip: rect(83px, 9999px, 59px, 0); transform: skew(0.5deg); }
         }
 
         @keyframes glitch-anim2 {
-            0% { clip: rect(65px, 9999px, 100px, 0); transform: skew(-0.5deg); }
-            5% { clip: rect(52px, 9999px, 74px, 0); transform: skew(-0.5deg); }
-            10% { clip: rect(79px, 9999px, 85px, 0); transform: skew(-0.5deg); }
-            15% { clip: rect(75px, 9999px, 5px, 0); transform: skew(-0.5deg); }
-            20% { clip: rect(67px, 9999px, 61px, 0); transform: skew(-0.5deg); }
-            25% { clip: rect(14px, 9999px, 79px, 0); transform: skew(-0.5deg); }
-            30% { clip: rect(1px, 9999px, 66px, 0); transform: skew(-0.5deg); }
-            35% { clip: rect(86px, 9999px, 30px, 0); transform: skew(-0.5deg); }
-            40% { clip: rect(23px, 9999px, 98px, 0); transform: skew(-0.5deg); }
-            45% { clip: rect(85px, 9999px, 72px, 0); transform: skew(-0.5deg); }
-            50% { clip: rect(71px, 9999px, 75px, 0); transform: skew(-0.5deg); }
-            55% { clip: rect(2px, 9999px, 48px, 0); transform: skew(-0.5deg); }
-            60% { clip: rect(30px, 9999px, 16px, 0); transform: skew(-0.5deg); }
-            65% { clip: rect(59px, 9999px, 50px, 0); transform: skew(-0.5deg); }
-            70% { clip: rect(41px, 9999px, 62px, 0); transform: skew(-0.5deg); }
-            75% { clip: rect(2px, 9999px, 82px, 0); transform: skew(-0.5deg); }
-            80% { clip: rect(47px, 9999px, 73px, 0); transform: skew(-0.5deg); }
-            85% { clip: rect(3px, 9999px, 27px, 0); transform: skew(-0.5deg); }
-            90% { clip: rect(26px, 9999px, 55px, 0); transform: skew(-0.5deg); }
-            95% { clip: rect(42px, 9999px, 97px, 0); transform: skew(-0.5deg); }
+            0% { clip: rect(65px, 9999px, 100px, 0); transform: skew(-0.5deg); } 5% { clip: rect(52px, 9999px, 74px, 0); transform: skew(-0.5deg); }
+            10% { clip: rect(79px, 9999px, 85px, 0); transform: skew(-0.5deg); } 15% { clip: rect(75px, 9999px, 5px, 0); transform: skew(-0.5deg); }
+            20% { clip: rect(67px, 9999px, 61px, 0); transform: skew(-0.5deg); } 25% { clip: rect(14px, 9999px, 79px, 0); transform: skew(-0.5deg); }
+            30% { clip: rect(1px, 9999px, 66px, 0); transform: skew(-0.5deg); } 35% { clip: rect(86px, 9999px, 30px, 0); transform: skew(-0.5deg); }
+            40% { clip: rect(23px, 9999px, 98px, 0); transform: skew(-0.5deg); } 45% { clip: rect(85px, 9999px, 72px, 0); transform: skew(-0.5deg); }
+            50% { clip: rect(71px, 9999px, 75px, 0); transform: skew(-0.5deg); } 55% { clip: rect(2px, 9999px, 48px, 0); transform: skew(-0.5deg); }
+            60% { clip: rect(30px, 9999px, 16px, 0); transform: skew(-0.5deg); } 65% { clip: rect(59px, 9999px, 50px, 0); transform: skew(-0.5deg); }
+            70% { clip: rect(41px, 9999px, 62px, 0); transform: skew(-0.5deg); } 75% { clip: rect(2px, 9999px, 82px, 0); transform: skew(-0.5deg); }
+            80% { clip: rect(47px, 9999px, 73px, 0); transform: skew(-0.5deg); } 85% { clip: rect(3px, 9999px, 27px, 0); transform: skew(-0.5deg); }
+            90% { clip: rect(26px, 9999px, 55px, 0); transform: skew(-0.5deg); } 95% { clip: rect(42px, 9999px, 97px, 0); transform: skew(-0.5deg); }
             100% { clip: rect(38px, 9999px, 49px, 0); transform: skew(-0.5deg); }
         }
 
         @keyframes glitch-skew {
-            0% { transform: skew(0deg); }
-            20% { transform: skew(0deg); }
-            21% { transform: skew(1deg); }
-            22% { transform: skew(-1deg); }
-            23% { transform: skew(0deg); }
-            100% { transform: skew(0deg); }
+            0% { transform: skew(0deg); } 20% { transform: skew(0deg); } 21% { transform: skew(1deg); } 22% { transform: skew(-1deg); }
+            23% { transform: skew(0deg); } 100% { transform: skew(0deg); }
         }
 
-        .terminal-card {
-            background-color: #111;
-            border: 1px solid #333;
-        }
-
-        .hidden {
-            display: none !important;
-        }
+        .terminal-card { background-color: #111; border: 1px solid #333; }
+        .hidden { display: none !important; }
 
         #timer-display {
-            font-size: 2.5rem;
-            font-weight: bold;
-            color: var(--color-red);
-            text-shadow: 0 0 10px rgba(185, 28, 28, 0.4);
-            cursor: pointer;
-            transition: all 0.3s ease;
+            font-size: 2.5rem; font-weight: bold; color: var(--color-red);
+            text-shadow: 0 0 10px rgba(185, 28, 28, 0.4); cursor: pointer; transition: all 0.3s ease;
         }
 
         #timer-display.fullscreen {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background-color: rgba(0, 0, 0, 0.9);
-            font-size: 10rem;
-            z-index: 1000;
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            display: flex; align-items: center; justify-content: center;
+            background-color: rgba(0, 0, 0, 0.9); font-size: 10rem; z-index: 1000;
             box-shadow: 0 0 50px rgba(185, 28, 28, 0.8);
         }
 
         .tab-btn-main {
-            position: relative;
-            padding: 12px 4px;
-            border-bottom: 2px solid transparent;
-            color: #555;
-            transition: 0.3s;
-            font-size: 10px;
-            font-weight: bold;
-            text-transform: uppercase;
-            flex: 1;
-            text-align: center;
+            position: relative; padding: 12px 4px; border-bottom: 2px solid transparent;
+            color: #555; transition: 0.3s; font-size: 10px; font-weight: bold;
+            text-transform: uppercase; flex: 1; text-align: center;
         }
-
-        .tab-btn-main.active {
-            border-bottom: 2px solid var(--color-red);
-            color: #e5e5e5;
-        }
+        .tab-btn-main.active { border-bottom: 2px solid var(--color-red); color: #e5e5e5; }
 
         .notification-dot {
-            position: absolute;
-            top: 8px;
-            right: 8px;
-            width: 8px;
-            height: 8px;
-            background: var(--color-red);
-            border-radius: 50%;
-            display: none;
+            position: absolute; top: 8px; right: 8px; width: 8px; height: 8px;
+            background: var(--color-red); border-radius: 50%; display: none;
         }
 
         .phase-overlay {
-            position: fixed;
-            inset: 0;
-            z-index: 500;
-            background: black;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 2rem;
-            text-align: center;
+            position: fixed; inset: 0; z-index: 500; background: black;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 2rem; text-align: center;
         }
 
         @keyframes red-glow {
@@ -200,26 +108,14 @@
             50% { box-shadow: inset 0 0 50px var(--color-red); }
             100% { box-shadow: inset 0 0 0px var(--color-red); }
         }
-
-        .emergency-alert {
-            animation: red-glow 1.5s infinite;
-        }
+        .emergency-alert { animation: red-glow 1.5s infinite; }
 
         #notification-banner {
-            position: fixed;
-            top: -200px;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 1000;
-            width: 90%;
-            max-width: 500px;
+            position: fixed; top: -200px; left: 50%; transform: translateX(-50%);
+            z-index: 1000; width: 90%; max-width: 500px;
             transition: top 0.6s cubic-bezier(0.68, -0.55, 0.27, 1.55);
         }
-
-        #notification-banner.show {
-            top: 20px;
-        }
-
+        #notification-banner.show { top: 20px; }
         .notif-red { border-left: 4px solid var(--color-red); }
         .notif-blue { border-left: 4px solid var(--color-blue); }
         .notif-green { border-left: 4px solid var(--color-green); }
@@ -228,385 +124,143 @@
         ::-webkit-scrollbar-track { background: #000; }
         ::-webkit-scrollbar-thumb { background: #333; }
 
-        .chat-bubble-me {
-            background: rgba(30, 58, 138, 0.3);
-            border-left: 3px solid var(--color-blue);
-        }
+        .chat-bubble-me { background: rgba(30, 58, 138, 0.3); border-left: 3px solid var(--color-blue); }
+        .chat-bubble-them { background: rgba(31, 41, 55, 0.5); border-left: 3px solid #6b7280; }
 
-        .chat-bubble-them {
-            background: rgba(31, 41, 55, 0.5);
-            border-left: 3px solid #6b7280;
-        }
+        .loader-bar { width: 200px; height: 4px; background: #222; position: relative; overflow: hidden; margin-top: 20px; }
+        .loader-fill { height: 100%; background: var(--color-yellow); width: 0%; transition: width 15s linear; }
 
-        .loader-bar {
-            width: 200px;
-            height: 4px;
-            background: #222;
-            position: relative;
-            overflow: hidden;
-            margin-top: 20px;
-        }
-
-        .loader-fill {
-            height: 100%;
-            background: var(--color-yellow);
-            width: 0%;
-            transition: width 15s linear;
-        }
-
-        /* Style pour le lecteur QR */
         #qr-reader-container {
-            position: relative;
-            width: 100%;
-            max-width: 300px;
-            margin: 0 auto;
-            border: 2px solid var(--color-blue);
-            border-radius: 4px;
-            overflow: hidden;
+            position: relative; width: 100%; max-width: 300px; margin: 0 auto;
+            border: 2px solid var(--color-blue); border-radius: 4px; overflow: hidden;
         }
-
-        #qr-video {
-            width: 100%;
-            height: 240px;
-            background: #000;
-            object-fit: cover;
-        }
-
+        #qr-video { width: 100%; height: 240px; background: #000; object-fit: cover; }
         #qr-overlay {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            pointer-events: none;
-            border: 2px solid rgba(59, 130, 246, 0.5);
-            box-sizing: border-box;
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; border: 2px solid rgba(59, 130, 246, 0.5); box-sizing: border-box;
         }
-
         #qr-overlay::before {
-            content: "";
-            position: absolute;
-            top: 10px;
-            left: 10px;
-            width: 20px;
-            height: 20px;
-            border-top: 2px solid var(--color-blue);
-            border-left: 2px solid var(--color-blue);
+            content: \"\"; position: absolute; top: 10px; left: 10px; width: 20px; height: 20px;
+            border-top: 2px solid var(--color-blue); border-left: 2px solid var(--color-blue);
         }
-
         #qr-overlay::after {
-            content: "";
-            position: absolute;
-            top: 10px;
-            right: 10px;
-            width: 20px;
-            height: 20px;
-            border-top: 2px solid var(--color-blue);
-            border-right: 2px solid var(--color-blue);
+            content: \"\"; position: absolute; top: 10px; right: 10px; width: 20px; height: 20px;
+            border-top: 2px solid var(--color-blue); border-right: 2px solid var(--color-blue);
         }
+        #qr-result { margin-top: 1rem; text-align: center; word-break: break-all; }
 
-        #qr-result {
-            margin-top: 1rem;
-            text-align: center;
-            word-break: break-all;
-        }
-
-        #qr-result img {
-            max-width: 100%;
-            max-height: 200px;
-            border-radius: 4px;
-            margin-top: 0.5rem;
-        }
-
-        /* Style pour les indices avec images */
-        .clue-item img {
-            max-width: 100px;
-            max-height: 60px;
-            border-radius: 4px;
-            margin-right: 0.5rem;
-        }
-
+        .clue-item img { max-width: 100px; max-height: 60px; border-radius: 4px; margin-right: 0.5rem; }
         .clue-item {
-            border-bottom: 1px solid #333;
-            padding: 8px 0;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
+            border-bottom: 1px solid #333; padding: 8px 0; display: flex; align-items: center; gap: 0.5rem;
         }
-
-        .clue-item:last-child {
-            border-bottom: none;
-        }
+        .clue-item:last-child { border-bottom: none; }
 
         #fullscreen-timer-btn {
-            background: rgba(185, 28, 28, 0.2);
-            border: 1px solid var(--color-red);
-            color: var(--color-red);
-            padding: 4px 8px;
-            border-radius: 4px;
-            font-size: 8px;
-            cursor: pointer;
-            margin-left: 8px;
-            transition: all 0.2s ease;
+            background: rgba(185, 28, 28, 0.2); border: 1px solid var(--color-red);
+            color: var(--color-red); padding: 4px 8px; border-radius: 4px;
+            font-size: 8px; cursor: pointer; margin-left: 8px; transition: all 0.2s ease;
         }
+        #fullscreen-timer-btn:hover { background: rgba(185, 28, 28, 0.4); }
 
-        #fullscreen-timer-btn:hover {
-            background: rgba(185, 28, 28, 0.4);
-        }
-
-        /* Notification de fuite de données (PLEIN ÉCRAN) */
         #data-leak-notification {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.95);
-            z-index: 2000;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-            padding: 2rem;
-            color: var(--color-green);
-            border: 2px solid var(--color-green);
-            box-sizing: border-box;
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.95); z-index: 2000;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            text-align: center; padding: 2rem; color: var(--color-green); border: 2px solid var(--color-green);
         }
-
-        #data-leak-notification.hidden {
-            display: none;
-        }
-
+        #data-leak-notification.hidden { display: none; }
         #data-leak-notification h1 {
-            font-size: 2.5rem;
-            font-weight: bold;
-            text-shadow: 0 0 20px rgba(34, 197, 94, 0.8);
-            margin-bottom: 1.5rem;
+            font-size: 2.5rem; font-weight: bold;
+            text-shadow: 0 0 20px rgba(34, 197, 94, 0.8); margin-bottom: 1.5rem;
             animation: pulse 1.5s infinite;
         }
-
-        @keyframes pulse {
-            0% { opacity: 1; }
-            50% { opacity: 0.7; }
-            100% { opacity: 1; }
-        }
-
-        #data-leak-notification p {
-            font-size: 1.2rem;
-            margin-bottom: 2rem;
-        }
-
-        #data-leak-notification .buttons {
-            display: flex;
-            gap: 1.5rem;
-        }
-
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.7; } 100% { opacity: 1; } }
+        #data-leak-notification p { font-size: 1.2rem; margin-bottom: 2rem; }
+        #data-leak-notification .buttons { display: flex; gap: 1.5rem; }
         #data-leak-notification button {
-            padding: 0.75rem 1.5rem;
-            font-weight: bold;
-            cursor: pointer;
-            border-radius: 4px;
-            transition: all 0.2s ease;
-            border: 1px solid var(--color-green);
+            padding: 0.75rem 1.5rem; font-weight: bold; cursor: pointer;
+            border-radius: 4px; transition: all 0.2s ease; border: 1px solid var(--color-green);
         }
+        #data-leak-notification #look-btn { background: var(--color-green); color: black; }
+        #data-leak-notification #disable-btn { background: transparent; color: var(--color-green); }
 
-        #data-leak-notification #look-btn {
-            background: var(--color-green);
-            color: black;
-        }
-
-        #data-leak-notification #disable-btn {
-            background: transparent;
-            color: var(--color-green);
-        }
-
-        /* Encadré des fichiers fuités (en bas) */
         #leaked-files-container {
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            width: 100%;
-            background: #111;
-            border-top: 2px solid var(--color-green);
-            padding: 1rem;
-            z-index: 1500;
-            display: none;
+            position: fixed; bottom: 0; left: 0; width: 100%;
+            background: #111; border-top: 2px solid var(--color-green);
+            padding: 1rem; z-index: 1500; display: none;
         }
-
-        #leaked-files-container.visible {
-            display: block;
-        }
-
+        #leaked-files-container.visible { display: block; }
         #leaked-files-container h3 {
-            color: var(--color-green);
-            font-size: 0.9rem;
-            margin-bottom: 0.5rem;
-            text-transform: uppercase;
-            font-weight: bold;
+            color: var(--color-green); font-size: 0.9rem; margin-bottom: 0.5rem;
+            text-transform: uppercase; font-weight: bold;
         }
-
         #leaked-files-list {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.5rem;
-            max-height: 150px;
+            display: flex; flex-wrap: wrap; gap: 0.5rem; max-height: 150px;
             overflow-y: auto;
         }
-
         #leaked-files-list .file-item {
-            background: #000;
-            border: 1px solid var(--color-green);
-            padding: 0.3rem 0.5rem;
-            font-size: 0.7rem;
-            color: var(--color-green);
-            border-radius: 4px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            max-width: 100px;
+            background: #000; border: 1px solid var(--color-green);
+            padding: 0.3rem 0.5rem; font-size: 0.7rem; color: var(--color-green);
+            border-radius: 4px; display: flex; flex-direction: column; align-items: center; max-width: 100px;
         }
-
         #leaked-files-list .file-item img {
-            max-width: 80px;
-            max-height: 60px;
-            border-radius: 4px;
-            margin-bottom: 0.2rem;
+            max-width: 80px; max-height: 60px; border-radius: 4px; margin-bottom: 0.2rem;
         }
 
-        /* Style pour les images dans l'admin */
         #admin-leaked-files-list {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.5rem;
-            max-height: 150px;
-            overflow-y-auto;
-            margin-top: 0.5rem;
+            display: flex; flex-wrap: wrap; gap: 0.5rem; max-height: 150px;
+            overflow-y: auto; margin-top: 0.5rem;
         }
-
         #admin-leaked-files-list .file-item {
-            background: #000;
-            border: 1px solid var(--color-purple);
-            padding: 0.3rem;
-            border-radius: 4px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            max-width: 100px;
-            position: relative;
+            background: #000; border: 1px solid var(--color-purple);
+            padding: 0.3rem; border-radius: 4px; display: flex; flex-direction: column;
+            align-items: center; max-width: 100px; position: relative;
         }
-
         #admin-leaked-files-list .file-item img {
-            max-width: 80px;
-            max-height: 60px;
-            border-radius: 4px;
+            max-width: 80px; max-height: 60px; border-radius: 4px;
         }
-
         #admin-leaked-files-list .file-item .remove-btn {
-            position: absolute;
-            top: -5px;
-            right: -5px;
-            background: var(--color-red);
-            color: white;
-            border-radius: 50%;
-            width: 18px;
-            height: 18px;
-            font-size: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
+            position: absolute; top: -5px; right: -5px; background: var(--color-red);
+            color: white; border-radius: 50%; width: 18px; height: 18px;
+            font-size: 10px; display: flex; align-items: center; justify-content: center; cursor: pointer;
         }
 
-        /* Modal pour afficher l'image scannée */
         #scanned-image-modal {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.95);
-            z-index: 3000;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 1rem;
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.95); z-index: 3000;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 1rem;
         }
-
-        #scanned-image-modal.hidden {
-            display: none;
-        }
-
+        #scanned-image-modal.hidden { display: none; }
         #scanned-image-modal-content {
-            background: #111;
-            border: 2px solid var(--color-blue);
-            padding: 1.5rem;
-            border-radius: 8px;
-            max-width: 90%;
-            text-align: center;
+            background: #111; border: 2px solid var(--color-blue);
+            padding: 1.5rem; border-radius: 8px; max-width: 90%; text-align: center;
         }
-
         #scanned-image-modal img {
-            max-width: 100%;
-            max-height: 70vh;
-            border-radius: 4px;
-            margin-bottom: 1rem;
+            max-width: 100%; max-height: 70vh; border-radius: 4px; margin-bottom: 1rem;
         }
-
         #scanned-image-modal button {
-            background: var(--color-blue);
-            color: white;
-            border: none;
-            padding: 0.5rem 1rem;
-            border-radius: 4px;
-            cursor: pointer;
-            font-weight: bold;
+            background: var(--color-blue); color: white; border: none;
+            padding: 0.5rem 1rem; border-radius: 4px; cursor: pointer; font-weight: bold;
         }
 
-        /* Style pour la section "Diffuser une image + texte" */
-        #admin-image-broadcast {
-            margin-top: 1rem;
-            padding-top: 1rem;
-            border-top: 1px solid #333;
-        }
-
+        #admin-image-broadcast { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #333; }
         #admin-image-broadcast h4 {
-            color: var(--color-purple);
-            font-size: 0.8rem;
-            margin-bottom: 0.5rem;
+            color: var(--color-purple); font-size: 0.8rem; margin-bottom: 0.5rem;
             text-transform: uppercase;
         }
-
         #image-url-input, #image-text-input {
-            width: 100%;
-            padding: 0.5rem;
-            background: #000;
-            border: 1px solid #444;
-            color: #eee;
-            font-size: 0.8rem;
-            margin-bottom: 0.5rem;
+            width: 100%; padding: 0.5rem; background: #000; border: 1px solid #444;
+            color: #eee; font-size: 0.8rem; margin-bottom: 0.5rem;
         }
-
-        #image-text-input {
-            min-height: 60px;
-        }
-
+        #image-text-input { min-height: 60px; }
         #send-image-btn {
-            background: var(--color-purple);
-            color: white;
-            padding: 0.5rem 1rem;
-            border: none;
-            border-radius: 4px;
-            font-size: 0.8rem;
-            cursor: pointer;
-            transition: all 0.2s;
-            width: 100%;
+            background: var(--color-purple); color: white; padding: 0.5rem 1rem;
+            border: none; border-radius: 4px; font-size: 0.8rem; cursor: pointer;
+            transition: all 0.2s; width: 100%;
         }
+        #send-image-btn:hover { background: #8a4bd7; }
 
-        #send-image-btn:hover {
-            background: #8a4bd7;
-        }
+        .alert-image { max-width: 100%; max-height: 200px; border-radius: 4px; margin-top: 0.5rem; }
     </style>
 </head>
 <body id="main-body" class="min-h-screen p-3 md:p-6">
@@ -620,10 +274,10 @@
     </div>
 
     <!-- BANNIÈRE DE NOTIFICATION -->
-    <div id="notification-banner" class="terminal-card p-4 shadow-2xl flex flex-col gap-3 notif-red" role="alert" aria-live="assertive">
+    <div id="notification-banner" class="terminal-card p-4 shadow-2xl flex flex-col gap-3 notif-red" role="alert">
         <div class="flex items-center gap-3">
             <div id="notif-icon-container" class="bg-red-900/20 p-2 rounded">
-                <svg id="notif-svg" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                <svg id="notif-svg" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                 </svg>
             </div>
@@ -632,12 +286,10 @@
                 <div id="notif-text" class="text-xs text-gray-200">Contenu...</div>
             </div>
         </div>
-        <button id="notif-btn" class="w-full bg-red-900/40 border border-red-700 py-2 text-[8px] font-black uppercase hover:bg-red-700 transition-colors" aria-label="Fermer la notification">
-            Confirmer la lecture
-        </button>
+        <button id="notif-btn" class="w-full bg-red-900/40 border border-red-700 py-2 text-[8px] font-black uppercase hover:bg-red-700 transition-colors">Confirmer la lecture</button>
     </div>
 
-    <!-- NOTIFICATION FUITE DE DONNÉES (PLEIN ÉCRAN) -->
+    <!-- NOTIFICATION FUITE DE DONNÉES -->
     <div id="data-leak-notification" class="hidden">
         <h1>⚠️ FUITE DE DONNÉES DÉTECTÉE ⚠️</h1>
         <p>Une fuite de données a été identifiée par le QG.<br>Des fichiers ont été exposés.</p>
@@ -647,57 +299,47 @@
         </div>
     </div>
 
-    <!-- ENCADRÉ FICHIERS FUITÉS (EN BAS) -->
+    <!-- ENCADRÉ FICHIERS FUITÉS -->
     <div id="leaked-files-container">
         <h3>📁 Fichiers exposés (Fuite de données)</h3>
         <div id="leaked-files-list"></div>
     </div>
 
     <!-- ECRANS DE PHASE -->
-    <div id="lockdown-screen" class="phase-overlay hidden" aria-hidden="true">
+    <div id="lockdown-screen" class="phase-overlay hidden">
         <h1 class="text-red-600 text-4xl font-black mb-4 animate-pulse">TERMINAL VERROUILLÉ</h1>
         <p class="text-gray-500 tracking-widest uppercase text-xs">Accès suspendu par le QG</p>
     </div>
 
-    <!-- ECRAN RÉVÉLATION -->
-    <div id="reveal-screen" class="phase-overlay hidden overflow-y-auto" aria-hidden="true">
+    <div id="reveal-screen" class="phase-overlay hidden overflow-y-auto">
         <div id="reveal-loader-group">
             <h1 class="text-yellow-600 text-2xl font-black mb-2 tracking-[0.2em] uppercase">RÉVÉLATION FINALE</h1>
             <p class="text-white text-xs tracking-widest uppercase mb-4">Préparation du dossier de clôture...</p>
-            <div class="loader-bar">
-                <div id="reveal-progress" class="loader-fill"></div>
-            </div>
+            <div class="loader-bar"><div id="reveal-progress" class="loader-fill"></div></div>
         </div>
         <div id="reveal-content-group" class="hidden w-full max-w-lg my-auto py-8">
             <h1 class="text-yellow-600 text-3xl font-black mb-6 uppercase tracking-widest border-b-2 border-yellow-900 pb-2">RAPPORT FINAL</h1>
             <div id="report-form" class="terminal-card p-6 text-left space-y-5 border-l-4 border-yellow-600 bg-yellow-950/10">
-                <p class="text-[9px] text-gray-400 italic mb-4">Vous pouvez modifier vos conclusions une dernière fois avant l'envoi définitif.</p>
+                <p class="text-[9px] text-gray-400 italic mb-4">Vous pouvez modifier vos conclusions une dernière fois.</p>
                 <div>
                     <label for="final-suspect-input" class="text-[9px] text-yellow-600 font-bold uppercase block mb-2 tracking-tighter">Votre Suspect Final :</label>
-                    <input type="text" id="final-suspect-input" placeholder="NOM DU COUPABLE"
-                        class="w-full bg-black border border-yellow-900/50 p-4 text-xl font-black text-white uppercase tracking-wider outline-none focus:border-yellow-500">
+                    <input type="text" id="final-suspect-input" placeholder="NOM DU COUPABLE" class="w-full bg-black border border-yellow-900/50 p-4 text-xl font-black text-white uppercase tracking-wider outline-none focus:border-yellow-500">
                 </div>
                 <div>
                     <label for="final-notes-input" class="text-[9px] text-yellow-600 font-bold uppercase block mb-2 tracking-tighter">Notes et Preuves :</label>
-                    <textarea id="final-notes-input" placeholder="Détaillez vos conclusions finales..."
-                        class="w-full h-48 bg-black border border-yellow-900/50 p-4 text-xs text-gray-300 italic outline-none focus:border-yellow-500 leading-relaxed"></textarea>
+                    <textarea id="final-notes-input" placeholder="Détaillez vos conclusions..." class="w-full h-48 bg-black border border-yellow-900/50 p-4 text-xs text-gray-300 italic outline-none focus:border-yellow-500 leading-relaxed"></textarea>
                 </div>
-                <button id="submit-final-report" class="w-full bg-yellow-600 text-black font-black py-4 uppercase text-xs tracking-widest hover:bg-yellow-500 transition-all">
-                    Transmettre le Rapport au QG
-                </button>
+                <button id="submit-final-report" class="w-full bg-yellow-600 text-black font-black py-4 uppercase text-xs tracking-widest hover:bg-yellow-500 transition-all">Transmettre le Rapport au QG</button>
             </div>
             <div id="report-success" class="hidden terminal-card p-8 border-l-4 border-green-600 bg-green-950/10">
                 <div class="flex items-center gap-4 mb-4">
                     <div class="bg-green-900/20 p-3 rounded-full">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" />
-                        </svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" /></svg>
                     </div>
                     <h2 class="text-green-500 font-black text-xl uppercase tracking-widest">Dossier Transmis</h2>
                 </div>
-                <p class="text-xs text-gray-400 italic">Vos conclusions sont désormais verrouillées. Le QG traite votre rapport.</p>
+                <p class="text-xs text-gray-400 italic">Vos conclusions sont verrouillées. Le QG traite votre rapport.</p>
             </div>
-            <p class="mt-8 text-[8px] text-gray-600 uppercase tracking-widest">Fin de mission - Terminal Sécurisé</p>
         </div>
     </div>
 
@@ -706,15 +348,15 @@
         <div class="terminal-card p-8 border-t-4 border-red-700 w-full max-w-md text-center shadow-2xl">
             <h1 class="text-2xl font-bold mb-8 text-red-600 uppercase tracking-widest">Identification</h1>
             <div id="login-fields" class="space-y-4">
-                <input type="email" id="email" placeholder="EMAIL" class="w-full p-4 bg-black border border-gray-800 text-white outline-none focus:border-red-600" aria-label="Adresse email">
-                <input type="password" id="password" placeholder="CODE SECRET" class="w-full p-4 bg-black border border-gray-800 text-white outline-none focus:border-red-600" aria-label="Mot de passe">
+                <input type="email" id="email" placeholder="EMAIL" class="w-full p-4 bg-black border border-gray-800 text-white outline-none focus:border-red-600">
+                <input type="password" id="password" placeholder="CODE SECRET" class="w-full p-4 bg-black border border-gray-800 text-white outline-none focus:border-red-600">
                 <button id="login-btn" class="w-full bg-red-900 p-4 font-bold uppercase text-xs tracking-widest hover:bg-red-700 transition-all">Connexion</button>
                 <button id="toggle-register" class="text-[9px] text-gray-600 uppercase mt-4 underline hover:text-white">Nouvel Agent ? Créer un profil</button>
             </div>
             <div id="register-fields" class="hidden space-y-4">
-                <input type="text" id="reg-name" placeholder="NOM DE CODE" class="w-full p-4 bg-black border border-gray-800 text-white outline-none focus:border-blue-600" aria-label="Nom de code">
-                <input type="email" id="reg-email" placeholder="EMAIL" class="w-full p-4 bg-black border border-gray-800 text-white outline-none focus:border-blue-600" aria-label="Adresse email">
-                <input type="password" id="reg-password" placeholder="CODE SECRET" class="w-full p-4 bg-black border border-gray-800 text-white outline-none focus:border-blue-600" aria-label="Mot de passe">
+                <input type="text" id="reg-name" placeholder="NOM DE CODE" class="w-full p-4 bg-black border border-gray-800 text-white outline-none focus:border-blue-600">
+                <input type="email" id="reg-email" placeholder="EMAIL" class="w-full p-4 bg-black border border-gray-800 text-white outline-none focus:border-blue-600">
+                <input type="password" id="reg-password" placeholder="CODE SECRET" class="w-full p-4 bg-black border border-gray-800 text-white outline-none focus:border-blue-600">
                 <button id="register-btn" class="w-full bg-blue-900 p-4 font-bold uppercase text-xs tracking-widest hover:bg-blue-700 transition-all">Enregistrer</button>
                 <button id="toggle-login" class="text-[9px] text-gray-600 uppercase mt-4 underline hover:text-white">Déjà inscrit ? Retour</button>
             </div>
@@ -726,21 +368,19 @@
         <header class="flex flex-col gap-4 mb-6 border-b border-gray-900 pb-2">
             <div class="flex justify-between items-center px-1">
                 <div class="flex items-center gap-2">
-                    <div id="status-led" class="w-2 h-2 rounded-full bg-green-500 animate-pulse" aria-hidden="true"></div>
+                    <div id="status-led" class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
                     <span id="user-display" class="text-[10px] text-red-600 font-black uppercase tracking-widest italic">Chargement...</span>
                 </div>
                 <div class="flex items-center gap-4">
                     <span id="real-clock" class="text-[10px] text-gray-600 font-mono">00:00:00</span>
-                    <button id="logout-btn" class="flex items-center gap-1 bg-red-900/50 border border-red-700 px-2 py-1 text-[8px] font-bold uppercase hover:bg-red-700 transition-colors rounded" aria-label="Se déconnecter">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                        </svg>
+                    <button id="logout-btn" class="flex items-center gap-1 bg-red-900/50 border border-red-700 px-2 py-1 text-[8px] font-bold uppercase hover:bg-red-700 transition-colors rounded">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 11-6 0v-1m6 0H9" /></svg>
                         Sortir
                     </button>
                 </div>
             </div>
-            <nav class="flex w-full bg-black/50" id="navbar" aria-label="Navigation principale">
-                <button id="nav-game" class="tab-btn-main active" aria-current="page">Mission<span id="dot-game" class="notification-dot"></span></button>
+            <nav class="flex w-full bg-black/50">
+                <button id="nav-game" class="tab-btn-main active">Mission<span id="dot-game" class="notification-dot"></span></button>
                 <button id="nav-dossier" class="tab-btn-main">Mon Dossier</button>
                 <button id="nav-admin" class="tab-btn-main text-red-600 hidden">QG ADMIN</button>
             </nav>
@@ -748,7 +388,6 @@
 
         <!-- Onglet Jeu -->
         <main id="tab-game" class="tab-content">
-            <!-- Chronomètre -->
             <div class="flex justify-center mb-6">
                 <div class="terminal-card px-10 py-4 text-center border-b-2 border-red-900">
                     <div class="flex items-center justify-center gap-2">
@@ -759,16 +398,11 @@
                 </div>
             </div>
 
-            <!-- Scanner QR Code -->
             <div class="terminal-card p-5 border-l-4 border-blue-700 mb-6">
                 <h3 class="text-blue-500 font-black text-[10px] uppercase mb-4 tracking-widest">Scanner d'Indices</h3>
                 <div class="flex justify-center gap-4 mb-4">
-                    <button id="start-qr-btn" class="bg-blue-900 px-4 py-2 text-[10px] font-bold uppercase hover:bg-blue-700 transition-colors rounded">
-                        Scanner QR Code
-                    </button>
-                    <button id="stop-qr-btn" class="bg-gray-800 px-4 py-2 text-[10px] font-bold uppercase hover:bg-gray-700 transition-colors rounded hidden">
-                        Arrêter
-                    </button>
+                    <button id="start-qr-btn" class="bg-blue-900 px-4 py-2 text-[10px] font-bold uppercase hover:bg-blue-700 transition-colors rounded">Scanner QR Code</button>
+                    <button id="stop-qr-btn" class="bg-gray-800 px-4 py-2 text-[10px] font-bold uppercase hover:bg-gray-700 transition-colors rounded hidden">Arrêter</button>
                 </div>
                 <div id="qr-reader-container" class="hidden">
                     <video id="qr-video" autoplay playsinline></video>
@@ -789,40 +423,34 @@
                         <span class="text-[9px] font-bold text-blue-500 uppercase tracking-tighter">Communications Sécurisées</span>
                         <div class="flex flex-col items-end">
                             <span class="text-[7px] text-gray-600 uppercase mb-1">Interlocuteur :</span>
-                            <select id="chat-to" class="bg-black text-[9px] border border-blue-900/50 p-1 outline-none text-blue-400 font-bold" aria-label="Sélectionner un interlocuteur">
+                            <select id="chat-to" class="bg-black text-[9px] border border-blue-900/50 p-1 outline-none text-blue-400 font-bold">
                                 <option value="">-- Sélectionner --</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div id="chat-window" class="flex-1 overflow-y-auto mb-3 space-y-3 text-[11px] p-3 bg-black/40 border border-blue-900/20" aria-live="polite"></div>
-                    <div class="flex gap-2">
-                        <input type="text" id="chat-msg" placeholder="Message privé..." class="flex-1 bg-black border border-blue-900/30 p-3 text-xs outline-none focus:border-blue-500 text-blue-100" autocomplete="off" aria-label="Message à envoyer">
-                        <button id="chat-send" class="bg-blue-800 px-6 text-xs font-black text-white hover:bg-blue-600 transition-colors opacity-50 cursor-not-allowed" disabled>ENVOYER</button>
-                    </div>
+                </div>
+                <div id="chat-window" class="flex-1 overflow-y-auto mb-3 space-y-3 text-[11px] p-3 bg-black/40 border border-blue-900/20"></div>
+                <div class="flex gap-2">
+                    <input type="text" id="chat-msg" placeholder="Message privé..." class="flex-1 bg-black border border-blue-900/30 p-3 text-xs outline-none focus:border-blue-500 text-blue-100" autocomplete="off">
+                    <button id="chat-send" class="bg-blue-800 px-6 text-xs font-black text-white hover:bg-blue-600 transition-colors opacity-50 cursor-not-allowed" disabled>ENVOYER</button>
                 </div>
             </div>
         </main>
 
         <!-- Onglet Dossier -->
         <div id="tab-dossier" class="tab-content hidden space-y-6">
-            <!-- Objectifs Secrets -->
             <div id="mission-section" class="terminal-card p-4 border-l-4 border-yellow-600 bg-yellow-950/5 hidden">
                 <h2 class="text-yellow-600 font-black text-[10px] mb-2 uppercase tracking-widest">Objectifs Secrets</h2>
                 <div id="mission-content" class="text-xs text-gray-300 whitespace-pre-wrap italic leading-relaxed"></div>
             </div>
 
-            <!-- Journal de Terrain -->
             <div class="terminal-card p-6 border-t-2 border-blue-600">
                 <h2 class="text-blue-500 font-black text-xs mb-6 uppercase tracking-widest">Journal de Terrain</h2>
-                <textarea id="notes-area" class="w-full h-64 bg-black border border-gray-800 p-4 text-xs mb-6 outline-none focus:border-blue-600 text-gray-300" placeholder="Notez ici vos indices..." aria-label="Notes d'investigation"></textarea>
+                <textarea id="notes-area" class="w-full h-64 bg-black border border-gray-800 p-4 text-xs mb-6 outline-none focus:border-blue-600 text-gray-300" placeholder="Notez ici vos indices..."></textarea>
                 <div class="bg-yellow-950/10 p-4 border border-yellow-900/30 rounded">
                     <label for="suspect-input" class="text-[9px] text-yellow-600 font-bold uppercase block mb-2">Cible Suspectée</label>
-                    <input type="text" id="suspect-input" placeholder="NOM DU SUSPECT" class="w-full p-4 bg-black border border-yellow-900 text-yellow-500 font-bold uppercase outline-none" aria-label="Nom du suspect">
+                    <input type="text" id="suspect-input" placeholder="NOM DU SUSPECT" class="w-full p-4 bg-black border border-yellow-900 text-yellow-500 font-bold uppercase outline-none">
                 </div>
                 <button id="save-investigation" class="w-full bg-blue-900 py-4 font-black uppercase text-xs mt-6 hover:bg-blue-700 transition-all">Mettre à jour le dossier</button>
             </div>
 
-            <!-- Section Indices -->
             <div class="terminal-card p-6 border-l-4 border-green-600">
                 <h2 class="text-green-500 font-black text-xs mb-4 uppercase tracking-widest">Mes Indices Scannés</h2>
                 <div id="clues-list" class="space-y-3 max-h-[300px] overflow-y-auto pr-2 mb-4">
@@ -831,17 +459,15 @@
                 <div class="border-t border-green-800 pt-4">
                     <h3 class="text-[9px] text-green-400 font-bold uppercase mb-3 tracking-widest">Partager un indice</h3>
                     <div class="flex gap-2 mb-3">
-                        <select id="clue-select" class="flex-1 bg-black border border-green-800 p-2 text-xs outline-none focus:border-green-500 text-green-200" aria-label="Sélectionner un indice">
+                        <select id="clue-select" class="flex-1 bg-black border border-green-800 p-2 text-xs outline-none focus:border-green-500 text-green-200">
                             <option value="">-- Sélectionner un indice --</option>
                         </select>
                     </div>
                     <div class="flex gap-2">
-                        <select id="share-clue-to" class="flex-1 bg-black border border-green-800 p-2 text-xs outline-none focus:border-green-500 text-green-200" aria-label="Partager avec">
+                        <select id="share-clue-to" class="flex-1 bg-black border border-green-800 p-2 text-xs outline-none focus:border-green-500 text-green-200">
                             <option value="">-- Sélectionner un agent --</option>
                         </select>
-                        <button id="share-clue-btn" class="bg-green-800 px-4 py-2 text-[9px] font-bold uppercase hover:bg-green-600 transition-colors" disabled>
-                            Partager
-                        </button>
+                        <button id="share-clue-btn" class="bg-green-800 px-4 py-2 text-[9px] font-bold uppercase hover:bg-green-600 transition-colors" disabled>Partager</button>
                     </div>
                 </div>
             </div>
@@ -850,7 +476,6 @@
         <!-- Onglet Admin -->
         <div id="tab-admin" class="tab-content hidden">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-                <!-- Contrôle de Phase -->
                 <div class="terminal-card p-5 border-l-4 border-red-700">
                     <h3 class="text-red-500 font-black text-[10px] uppercase mb-4 tracking-widest">Contrôle de Phase</h3>
                     <div class="grid grid-cols-2 gap-2 mb-4">
@@ -861,14 +486,13 @@
                     <div class="border-t border-gray-800 pt-4 mt-2">
                         <label for="admin-timer-input" class="text-[8px] text-gray-500 uppercase block mb-1">Ajuster Temps (minutes) :</label>
                         <div class="flex gap-2">
-                            <input type="number" id="admin-timer-input" value="60" class="w-20 bg-black border border-gray-800 p-2 text-xs text-white outline-none" aria-label="Temps en minutes">
+                            <input type="number" id="admin-timer-input" value="60" class="w-20 bg-black border border-gray-800 p-2 text-xs text-white outline-none">
                             <button id="apply-timer" class="flex-1 bg-gray-800 p-2 text-[8px] font-bold uppercase hover:bg-gray-700">Appliquer Temps</button>
                         </div>
                         <button id="timer-toggle-btn" class="w-full bg-blue-900 p-3 text-[9px] font-black uppercase mt-2">Start/Stop Timer</button>
                     </div>
                 </div>
 
-                <!-- Contrôle Messagerie + Fuite de données -->
                 <div class="terminal-card p-5 border-l-4 border-purple-700">
                     <h3 class="text-purple-500 font-black text-[10px] uppercase mb-4 tracking-widest">Contrôle Messagerie</h3>
                     <div class="flex items-center gap-4 mb-4">
@@ -876,65 +500,50 @@
                         <span id="messaging-status" class="text-[9px] font-bold uppercase text-green-500">ACTIVE</span>
                     </div>
                     <div class="flex gap-2 mb-4">
-                        <button id="disable-messaging" class="flex-1 bg-red-800 p-3 text-[8px] font-bold uppercase hover:bg-red-700 transition-colors">
-                            Désactiver Messagerie (Tempête)
-                        </button>
-                        <button id="enable-messaging" class="flex-1 bg-green-800 p-3 text-[8px] font-bold uppercase hover:bg-green-700 transition-colors">
-                            Réactiver Messagerie
-                        </button>
+                        <button id="disable-messaging" class="flex-1 bg-red-800 p-3 text-[8px] font-bold uppercase hover:bg-red-700">Désactiver Messagerie</button>
+                        <button id="enable-messaging" class="flex-1 bg-green-800 p-3 text-[8px] font-bold uppercase hover:bg-green-700">Réactiver Messagerie</button>
                     </div>
                     <div class="border-t border-purple-800 pt-4 mt-2">
                         <h4 class="text-purple-500 font-black text-[9px] uppercase mb-2 tracking-widest">Fuite de Données</h4>
                         <div class="flex gap-2 mb-2">
-                            <button id="enable-data-leak" class="flex-1 bg-orange-800 p-2 text-[8px] font-bold uppercase hover:bg-orange-700 transition-colors">
-                                Activer Fuite
-                            </button>
-                            <button id="disable-data-leak" class="flex-1 bg-gray-800 p-2 text-[8px] font-bold uppercase hover:bg-gray-700 transition-colors">
-                                Désactiver Fuite
-                            </button>
+                            <button id="enable-data-leak" class="flex-1 bg-orange-800 p-2 text-[8px] font-bold uppercase hover:bg-orange-700">Activer Fuite</button>
+                            <button id="disable-data-leak" class="flex-1 bg-gray-800 p-2 text-[8px] font-bold uppercase hover:bg-gray-700">Désactiver Fuite</button>
                         </div>
                         <div class="flex gap-2 mb-2">
                             <select id="available-files-select" class="flex-1 bg-black border border-purple-800 p-2 text-xs outline-none focus:border-purple-500 text-purple-200">
                                 <option value="">-- Sélectionner un fichier --</option>
                             </select>
-                            <button id="add-selected-file" class="bg-purple-800 px-3 py-2 text-[8px] font-bold uppercase hover:bg-purple-600 transition-colors">
-                                Ajouter
-                            </button>
+                            <button id="add-selected-file" class="bg-purple-800 px-3 py-2 text-[8px] font-bold uppercase hover:bg-purple-600">Ajouter</button>
                         </div>
                         <div id="admin-leaked-files-list" class="mt-2 max-h-[150px] overflow-y-auto">
                             <p class="text-xs text-purple-400 italic">Aucun fichier sélectionné...</p>
                         </div>
+                        <div id="admin-image-broadcast">
+                            <h4>Diffuser une image + texte</h4>
+                            <input type="text" id="image-url-input" placeholder="Lien de l'image (URL)">
+                            <textarea id="image-text-input" placeholder="Texte accompagnateur (optionnel)"></textarea>
+                            <button id="send-image-btn">Diffuser l'image</button>
+                        </div>
                     </div>
-                    <p class="text-[7px] text-gray-600 mt-2 italic">
-                        Désactivez la messagerie en cas de tempête. Activez la fuite de données pour simuler une exposition de fichiers.
-                    </p>
                 </div>
             </div>
 
-            <!-- Nouvelle Alerte Générale -->
             <div class="terminal-card p-5 border-l-4 border-orange-600 mb-6">
                 <h3 class="text-orange-500 font-black text-[10px] uppercase mb-4 tracking-widest">Nouvelle Alerte Générale</h3>
-                <textarea id="admin-msg" class="w-full h-32 bg-black border border-gray-800 p-2 text-xs mb-2 outline-none text-gray-300" placeholder="Transmission..." aria-label="Message d'alerte"></textarea>
-                <div id="admin-image-broadcast">
-                    <h4>Diffuser une image + texte</h4>
-                    <input type="text" id="image-url-input" placeholder="Lien de l'image (URL)">
-                    <textarea id="image-text-input" placeholder="Texte accompagnateur (optionnel)"></textarea>
-                    <button id="send-image-btn">Diffuser l'image</button>
-                </div>
-                <button id="send-alert" class="w-full bg-orange-800 p-3 text-[9px] font-bold uppercase hover:bg-orange-700 mt-2">Diffuser l'info</button>
+                <textarea id="admin-msg" class="w-full h-32 bg-black border border-gray-800 p-2 text-xs mb-2 outline-none text-gray-300" placeholder="Transmission..."></textarea>
+                <button id="send-alert" class="w-full bg-orange-800 p-3 text-[9px] font-bold uppercase hover:bg-orange-700">Diffuser l'info</button>
             </div>
 
-            <!-- Réseau d'Agents -->
             <div class="terminal-card p-4">
                 <h3 class="text-gray-500 font-black text-[10px] uppercase mb-4 tracking-widest">Réseau d'Agents</h3>
                 <div class="overflow-x-auto">
                     <table class="w-full text-[10px]">
                         <thead class="text-red-600 border-b border-gray-800 uppercase font-bold">
                             <tr>
-                                <th scope="col" class="text-left p-2">Agent</th>
-                                <th scope="col" class="text-left p-2">Rôle</th>
-                                <th scope="col" class="text-left p-2">Suspect</th>
-                                <th scope="col" class="text-right p-2">Action</th>
+                                <th class="text-left p-2">Agent</th>
+                                <th class="text-left p-2">Rôle</th>
+                                <th class="text-left p-2">Suspect</th>
+                                <th class="text-right p-2">Action</th>
                             </tr>
                         </thead>
                         <tbody id="admin-table-body"></tbody>
@@ -945,20 +554,20 @@
     </div>
 
     <!-- MODAL AGENT ADMIN -->
-    <div id="modal-agent" class="phase-overlay hidden" aria-hidden="true" role="dialog" aria-modal="true">
+    <div id="modal-agent" class="phase-overlay hidden">
         <div class="terminal-card p-6 border-t-4 border-blue-600 w-full max-w-2xl overflow-y-auto max-h-[90vh]">
             <div class="flex justify-between items-center mb-6">
                 <h2 id="modal-agent-name" class="text-blue-500 font-black uppercase text-sm tracking-widest">Fiche Agent</h2>
-                <button id="close-modal-agent" class="text-gray-500 hover:text-white text-xl font-bold" aria-label="Fermer">✕</button>
+                <button id="close-modal-agent" class="text-gray-500 hover:text-white text-xl font-bold">✕</button>
             </div>
             <div class="space-y-6">
                 <div>
                     <label for="admin-mission-input" class="text-[9px] text-yellow-600 font-bold uppercase mb-2 block">Objectifs Secrets</label>
-                    <textarea id="admin-mission-input" class="w-full h-32 bg-black border border-yellow-900 p-3 text-xs outline-none text-yellow-200" aria-label="Objectifs de l'agent"></textarea>
+                    <textarea id="admin-mission-input" class="w-full h-32 bg-black border border-yellow-900 p-3 text-xs outline-none text-yellow-200"></textarea>
                 </div>
                 <div>
                     <label class="text-[9px] text-blue-600 font-bold uppercase mb-2 block">Notes de Terrain</label>
-                    <div id="admin-agent-notes" class="w-full h-48 bg-black/50 border border-gray-800 p-3 text-xs overflow-y-auto whitespace-pre-wrap text-gray-400 italic" aria-live="polite"></div>
+                    <div id="admin-agent-notes" class="w-full h-48 bg-black/50 border border-gray-800 p-3 text-xs overflow-y-auto whitespace-pre-wrap text-gray-400 italic"></div>
                 </div>
                 <button id="save-mission-btn" class="w-full bg-yellow-600 text-black font-black py-4 uppercase text-[10px] hover:bg-yellow-500">Mettre à jour l'Agent</button>
             </div>
@@ -969,9 +578,7 @@
     <audio id="alarm-sound" src="data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2teleQAA" preload="auto"></audio>
 
     <script>
-        // ======================
-        // CONFIGURATION FIREBASE
-        // ======================
+        // ====================== CONFIGURATION FIREBASE ======================
         const appId = 'murder-party-v2';
         const ADMIN_UID = "GPnZKhCeA1ZaDUzoi2BeLO9MZf42";
         const firebaseConfig = {
@@ -991,11 +598,8 @@
         // Références Firestore
         const getPublicRef = (coll) => db.collection('artifacts').doc(appId).collection('public').doc('data').collection(coll);
         const getUsersRef = () => db.collection('artifacts').doc(appId).collection('users');
-        const getStorageRef = () => storage.ref(`artifacts/${appId}/uploaded_files`);
 
-        // ======================
-        // VARIABLES GLOBALES
-        // ======================
+        // ====================== VARIABLES GLOBALES ======================
         let currentUser = null;
         let profileData = null;
         let cachedUsers = [];
@@ -1018,9 +622,7 @@
         let qrAnimationFrameId = null;
         let isScanning = false;
 
-        // ======================
-        // FONCTIONS UTILITAIRES
-        // ======================
+        // ====================== FONCTIONS UTILITAIRES ======================
         function generateRandomDataName() {
             return `Data-${Math.floor(Math.random() * 1000).toString().padStart(3, '0')}`;
         }
@@ -1078,13 +680,9 @@
         }
 
         function playAlarmSound() {
-            try {
-                const alarmSound = document.getElementById('alarm-sound');
-                alarmSound.currentTime = 0;
-                alarmSound.play().catch(e => console.error("Erreur lecture alarme :", e));
-            } catch (e) {
-                console.error("Erreur son alarme :", e);
-            }
+            const alarmSound = document.getElementById('alarm-sound');
+            alarmSound.currentTime = 0;
+            alarmSound.play().catch(console.error);
         }
 
         function playSound(type) {
@@ -1110,24 +708,32 @@
             }
         }
 
-        // ======================
-        // GESTION DU PLEIN ÉCRAN POUR LE TIMER
-        // ======================
+        // ====================== GESTION DU TIMER ======================
         function toggleFullscreenTimer() {
             const timerDisplay = document.getElementById('timer-display');
             isFullscreenTimer = !isFullscreenTimer;
             timerDisplay.classList.toggle('fullscreen', isFullscreenTimer);
+            document.body.style.overflow = isFullscreenTimer ? 'hidden' : '';
+        }
 
-            if (isFullscreenTimer) {
-                document.body.style.overflow = 'hidden';
-            } else {
-                document.body.style.overflow = '';
+        function updateTimerUI() {
+            const display = document.getElementById('timer-display');
+            const h = Math.floor(timerVal / 3600);
+            const m = Math.floor((timerVal % 3600) / 60);
+            const s = timerVal % 60;
+            display.innerText = timerVal >= 3600
+                ? `${h}:${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`
+                : `${m}:${s < 10 ? '0' : ''}${s}`;
+
+            if (timerVal <= 60 && timerVal > 0 && timerRunning && !alarmPlayed) {
+                playAlarmSound();
+                alarmPlayed = true;
+            } else if (timerVal > 60 || !timerRunning) {
+                alarmPlayed = false;
             }
         }
 
-        // ======================
-        // GESTION DE L'EFFET TEMPÊTE (GLITCH)
-        // ======================
+        // ====================== GESTION DE L'EFFET TEMPÊTE ======================
         function applyStormEffect(enable) {
             const chatWindow = document.getElementById('chat-window');
             if (enable) {
@@ -1139,9 +745,7 @@
             }
         }
 
-        // ======================
-        // GESTION DE LA FUITE DE DONNÉES
-        // ======================
+        // ====================== GESTION DE LA FUITE DE DONNÉES ======================
         function updateDataLeakStatus() {
             const leakContainer = document.getElementById('leaked-files-container');
             const leakNotification = document.getElementById('data-leak-notification');
@@ -1149,58 +753,39 @@
             if (dataLeakEnabled) {
                 leakNotification.classList.remove('hidden');
                 leakContainer.classList.add('visible');
-                renderLeakedFiles();
             } else {
                 leakNotification.classList.add('hidden');
                 leakContainer.classList.remove('visible');
             }
 
             if (currentUser && currentUser.uid === ADMIN_UID) {
-                getPublicRef('game').doc('settings').set({
-                    dataLeakEnabled,
-                    leakedFiles
-                }, { merge: true });
+                getPublicRef('game').doc('settings').set({ dataLeakEnabled, leakedFiles }, { merge: true });
             }
+            renderLeakedFiles();
         }
 
         function renderLeakedFiles() {
             const leakList = document.getElementById('leaked-files-list');
             const adminLeakList = document.getElementById('admin-leaked-files-list');
 
-            leakList.innerHTML = '';
-            if (leakedFiles.length === 0) {
-                leakList.innerHTML = '<p class="text-xs text-gray-500 italic">Aucun fichier exposé...</p>';
-            } else {
-                leakedFiles.forEach(file => {
-                    const div = document.createElement('div');
-                    div.className = 'file-item';
-                    if (file.url) {
-                        div.innerHTML = `
-                            <img src="${file.url}" alt="${file.name}" onerror="this.style.display=\'none\'" class="alert-image">
-                            <span>${file.name}</span>
-                        `;
-                    } else {
-                        div.textContent = file.name;
-                    }
-                    leakList.appendChild(div);
-                });
-            }
+            leakList.innerHTML = leakedFiles.length === 0
+                ? '<p class="text-xs text-gray-500 italic">Aucun fichier exposé...</p>'
+                : leakedFiles.map(file => `
+                    <div class="file-item">
+                        ${file.url ? `<img src="${file.url}" alt="${file.name}" onerror="this.style.display='none'" class="alert-image">` : ''}
+                        <span>${file.name}</span>
+                    </div>
+                `).join('');
 
-            adminLeakList.innerHTML = '';
-            if (leakedFiles.length === 0) {
-                adminLeakList.innerHTML = '<p class="text-xs text-purple-400 italic">Aucun fichier sélectionné...</p>';
-            } else {
-                leakedFiles.forEach((file, index) => {
-                    const div = document.createElement('div');
-                    div.className = 'file-item';
-                    div.innerHTML = `
-                        <img src="${file.url || ''}" alt="${file.name}" onerror="this.style.display=\'none\'" class="alert-image">
+            adminLeakList.innerHTML = leakedFiles.length === 0
+                ? '<p class="text-xs text-purple-400 italic">Aucun fichier sélectionné...</p>'
+                : leakedFiles.map((file, index) => `
+                    <div class="file-item">
+                        ${file.url ? `<img src="${file.url}" alt="${file.name}" onerror="this.style.display='none'" class="alert-image">` : ''}
                         <span>${file.name}</span>
                         <button class="remove-btn" onclick="removeLeakedFile(${index})">✕</button>
-                    `;
-                    adminLeakList.appendChild(div);
-                });
-            }
+                    </div>
+                `).join('');
         }
 
         function addLeakedFile() {
@@ -1224,8 +809,6 @@
 
         function removeLeakedFile(index) {
             if (!currentUser || currentUser.uid !== ADMIN_UID) return;
-            if (index < 0 || index >= leakedFiles.length) return;
-
             leakedFiles.splice(index, 1);
             updateDataLeakStatus();
             showNotification("Fichier supprimé", "Le fichier a été retiré de la fuite.", 'green');
@@ -1233,15 +816,8 @@
 
         function updateAvailableFilesList() {
             const select = document.getElementById('available-files-select');
-            select.innerHTML = '<option value="">-- Sélectionner un fichier --</option>';
-
-            // On affiche TOUS les fichiers uploadés par TOUS les joueurs
-            allUploadedFiles.forEach((file, index) => {
-                const option = document.createElement('option');
-                option.value = index;
-                option.textContent = file.name;
-                select.appendChild(option);
-            });
+            select.innerHTML = '<option value="">-- Sélectionner un fichier --</option>' +
+                allUploadedFiles.map((file, index) => `<option value="${index}">${file.name}</option>`).join('');
         }
 
         function listenDataLeakStatus() {
@@ -1256,89 +832,59 @@
         }
 
         function listenUploadedFiles() {
-            // Écouter TOUS les fichiers uploadés par TOUS les joueurs
             getPublicRef('uploaded_files').onSnapshot(snap => {
                 allUploadedFiles = snap.docs.map(doc => doc.data());
                 updateAvailableFilesList();
             });
         }
 
-        // ======================
-        // LECTEUR QR CODE (FONCTIONNEL AVEC jsQR)
-        // ======================
+        // ====================== LECTEUR QR CODE ======================
         async function startQRScanner() {
             if (isScanning) return;
 
             const video = document.getElementById('qr-video');
             const qrReaderContainer = document.getElementById('qr-reader-container');
             const resultDiv = document.getElementById('qr-result');
-            const startBtn = document.getElementById('start-qr-btn');
-            const stopBtn = document.getElementById('stop-qr-btn');
 
             try {
-                // Demander l'accès à la caméra
                 const stream = await navigator.mediaDevices.getUserMedia({
-                    video: {
-                        facingMode: 'environment', // Caméra arrière
-                        width: { ideal: 1280 },
-                        height: { ideal: 720 }
-                    }
+                    video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }
                 });
 
                 cameraStream = stream;
                 video.srcObject = stream;
                 video.play();
 
-                // Afficher le lecteur
                 qrReaderContainer.classList.remove('hidden');
-                startBtn.classList.add('hidden');
-                stopBtn.classList.remove('hidden');
+                document.getElementById('start-qr-btn').classList.add('hidden');
+                document.getElementById('stop-qr-btn').classList.remove('hidden');
                 resultDiv.textContent = "Scannez un QR code...";
 
                 isScanning = true;
-
-                // Configurer le canvas pour le décodage
                 const canvas = document.createElement('canvas');
                 const ctx = canvas.getContext('2d');
 
-                // Fonction pour traiter chaque frame
                 function scanFrame() {
-                    if (!isScanning) {
-                        return;
-                    }
+                    if (!isScanning) return;
 
-                    // Vérifier que la vidéo est prête
                     if (video.readyState === video.HAVE_ENOUGH_DATA) {
-                        // Ajuster la taille du canvas à la vidéo
                         canvas.width = video.videoWidth;
                         canvas.height = video.videoHeight;
-
-                        // Dessiner la frame actuelle sur le canvas
                         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
                         const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
 
-                        // Décoder le QR code avec jsQR
                         const code = jsQR(imageData.data, imageData.width, imageData.height);
 
                         if (code) {
                             const qrData = code.data;
                             resultDiv.innerHTML = `QR code détecté : <strong>${qrData}</strong>`;
 
-                            // Si c'est une URL d'image, on l'affiche
                             if (qrData.startsWith('http') && (qrData.includes('.jpg') || qrData.includes('.jpeg') || qrData.includes('.png') || qrData.includes('.gif'))) {
-                                // Générer un nom aléatoire pour l'image
                                 const randomName = generateRandomDataName();
-
-                                // Afficher l'image dans une modal
-                                const modal = document.getElementById('scanned-image-modal');
-                                const img = document.getElementById('scanned-image');
-                                img.src = qrData;
-                                modal.classList.remove('hidden');
-
-                                // Ajouter comme indice avec le nom aléatoire
+                                document.getElementById('scanned-image').src = qrData;
+                                document.getElementById('scanned-image-modal').classList.remove('hidden');
                                 addClue(qrData, randomName);
                             } else {
-                                // Sinon, on ajoute juste le texte
                                 addClue(qrData);
                             }
 
@@ -1346,64 +892,46 @@
                             return;
                         }
                     }
-
-                    // Continuer le scan
                     qrAnimationFrameId = requestAnimationFrame(scanFrame);
                 }
-
-                // Lancer le scan
                 qrAnimationFrameId = requestAnimationFrame(scanFrame);
-
             } catch (error) {
                 console.error("Erreur accès caméra :", error);
-                resultDiv.textContent = "Erreur : Impossible d'accéder à la caméra. Vérifiez les permissions.";
+                resultDiv.textContent = "Erreur : Impossible d'accéder à la caméra.";
                 stopQRScanner();
             }
         }
 
         function stopQRScanner() {
             if (!isScanning) return;
-
             isScanning = false;
 
-            // Arrêter l'animation frame
             if (qrAnimationFrameId) {
                 cancelAnimationFrame(qrAnimationFrameId);
                 qrAnimationFrameId = null;
             }
 
-            // Arrêter le stream vidéo
             if (cameraStream) {
                 cameraStream.getTracks().forEach(track => track.stop());
                 cameraStream = null;
             }
 
-            // Réinitialiser l'affichage
-            const video = document.getElementById('qr-video');
-            const qrReaderContainer = document.getElementById('qr-reader-container');
-            video.srcObject = null;
-            qrReaderContainer.classList.add('hidden');
+            document.getElementById('qr-video').srcObject = null;
+            document.getElementById('qr-reader-container').classList.add('hidden');
             document.getElementById('start-qr-btn').classList.remove('hidden');
             document.getElementById('stop-qr-btn').classList.add('hidden');
             document.getElementById('qr-result').textContent = "";
         }
 
         function initQRCodeReader() {
-            const startBtn = document.getElementById('start-qr-btn');
-            const stopBtn = document.getElementById('stop-qr-btn');
-
-            startBtn.addEventListener('click', startQRScanner);
-            stopBtn.addEventListener('click', stopQRScanner);
-
-            // Fermer la modal d'image scannée
+            document.getElementById('start-qr-btn').addEventListener('click', startQRScanner);
+            document.getElementById('stop-qr-btn').addEventListener('click', stopQRScanner);
             document.getElementById('close-scanned-image-btn').addEventListener('click', () => {
                 document.getElementById('scanned-image-modal').classList.add('hidden');
             });
         }
 
-        // ======================
-        // NOUVELLE FONCTION : DIFFUSER UNE IMAGE + TEXTE (ADMIN)
-        // ======================
+        // ====================== DIFFUSION D'IMAGE (ADMIN) ======================
         function sendImageBroadcast() {
             if (!currentUser || currentUser.uid !== ADMIN_UID) return;
 
@@ -1415,85 +943,54 @@
                 return;
             }
 
-            // Vérifie que l'URL est valide (format basique)
             if (!imageUrl.startsWith('http://') && !imageUrl.startsWith('https://')) {
                 alert("L'URL doit commencer par http:// ou https://");
                 return;
             }
 
-            // Générer un nom aléatoire pour l'image
             const randomName = generateRandomDataName();
 
-            // Ajouter le fichier à la liste des fichiers uploadés (pour la fuite de données)
             getPublicRef('uploaded_files').add({
                 name: randomName,
                 url: imageUrl,
                 ts: Date.now()
             }).then(() => {
-                // Crée une alerte avec l'image et le texte
-                const alertText = imageText || "Image partagée par le QG";
-                const alertWithImage = {
-                    text: alertText,
+                getPublicRef('alerts').add({
+                    text: imageText || "Image partagée par le QG",
                     imageUrl: imageUrl,
                     name: randomName,
                     ts: Date.now(),
                     type: 'image'
-                };
-
-                getPublicRef('alerts').add(alertWithImage)
-                    .then(() => {
-                        document.getElementById('image-url-input').value = '';
-                        document.getElementById('image-text-input').value = '';
-                        showNotification("Image diffusée", "L'image a été envoyée à tous les agents.", 'green');
-                    })
-                    .catch(err => {
-                        console.error("Erreur diffusion image :", err);
-                        alert("Erreur lors de la diffusion de l'image.");
-                    });
-            }).catch(err => {
-                console.error("Erreur ajout fichier :", err);
-                alert("Erreur lors de l'ajout du fichier.");
+                }).then(() => {
+                    document.getElementById('image-url-input').value = '';
+                    document.getElementById('image-text-input').value = '';
+                    showNotification("Image diffusée", "L'image a été envoyée à tous les agents.", 'green');
+                });
             });
         }
 
-        // ======================
-        // GESTION DES INDICES
-        // ======================
+        // ====================== GESTION DES INDICES ======================
         function addClue(clueText, customName = null) {
             if (!currentUser) return;
 
-            // Si c'est une URL d'image, on génère un nom aléatoire si non fourni
             let displayName = customName;
             if (!displayName && clueText.startsWith('http') && (clueText.includes('.jpg') || clueText.includes('.jpeg') || clueText.includes('.png') || clueText.includes('.gif'))) {
                 displayName = generateRandomDataName();
             }
 
-            // Vérifier si l'indice existe déjà (par URL ou texte)
             const clueExists = userClues.some(clue =>
-                (clue.url && clue.url === clueText) ||
-                (!clue.url && clue.text === clueText)
+                (clue.url && clue.url === clueText) || (!clue.url && clue.text === clueText)
             );
-
             if (clueExists) {
                 showNotification("Indice déjà enregistré", "Cet indice a déjà été scanné.", 'blue');
                 return;
             }
 
-            // Ajouter l'indice avec son nom
-            const newClue = {
-                text: displayName || clueText,
-                url: clueText.startsWith('http') ? clueText : null
-            };
+            userClues.push({ text: displayName || clueText, url: clueText.startsWith('http') ? clueText : null });
 
-            userClues.push(newClue);
-
-            getUsersRef().doc(currentUser.uid).update({
-                clues: userClues
-            }).then(() => {
+            getUsersRef().doc(currentUser.uid).update({ clues: userClues }).then(() => {
                 showNotification("Indice enregistré", "L'indice a été ajouté à votre dossier.", 'blue');
                 updateCluesUI();
-            }).catch(err => {
-                console.error("Erreur sauvegarde indice :", err);
             });
         }
 
@@ -1509,35 +1006,16 @@
                 return;
             }
 
-            cluesList.innerHTML = '';
-            userClues.forEach((clue, index) => {
-                const div = document.createElement('div');
-                div.className = "clue-item";
+            cluesList.innerHTML = userClues.map((clue, index) => `
+                <div class="clue-item">
+                    ${clue.url ? `<img src="${clue.url}" alt="${clue.text}" onerror="this.style.display='none'">` : ''}
+                    <span class="text-xs text-green-300">${clue.text}</span>
+                    <button onclick="deleteClue(${index})" class="text-red-500 hover:text-red-300 text-xs ml-auto">✕</button>
+                </div>
+            `).join('');
 
-                if (clue.url) {
-                    // C'est une image
-                    div.innerHTML = `
-                        <img src="${clue.url}" alt="${clue.text}" onerror="this.style.display=\'none\'">
-                        <span class="text-xs text-green-300">${clue.text}</span>
-                        <button onclick="deleteClue(${index})" class="text-red-500 hover:text-red-300 text-xs ml-auto">✕</button>
-                    `;
-                } else {
-                    // C'est du texte
-                    div.innerHTML = `
-                        <span class="text-xs text-green-300 italic">${clue.text}</span>
-                        <button onclick="deleteClue(${index})" class="text-red-500 hover:text-red-300 text-xs ml-auto">✕</button>
-                    `;
-                }
-                cluesList.appendChild(div);
-            });
-
-            clueSelect.innerHTML = '<option value="">-- Sélectionner un indice --</option>';
-            userClues.forEach((clue, index) => {
-                const option = document.createElement('option');
-                option.value = index;
-                option.textContent = clue.text.length > 30 ? clue.text.substring(0, 30) + "..." : clue.text;
-                clueSelect.appendChild(option);
-            });
+            clueSelect.innerHTML = '<option value="">-- Sélectionner un indice --</option>' +
+                userClues.map((clue, index) => `<option value="${index}">${clue.text.substring(0, 30)}${clue.text.length > 30 ? '...' : ''}</option>`).join('');
 
             clueSelect.addEventListener('change', () => {
                 shareClueBtn.disabled = !clueSelect.value;
@@ -1550,11 +1028,8 @@
 
         function deleteClue(index) {
             if (!currentUser || index < 0 || index >= userClues.length) return;
-
             userClues.splice(index, 1);
-            getUsersRef().doc(currentUser.uid).update({
-                clues: userClues
-            }).then(() => {
+            getUsersRef().doc(currentUser.uid).update({ clues: userClues }).then(() => {
                 updateCluesUI();
                 showNotification("Indice supprimé", "L'indice a été retiré de votre dossier.", 'blue');
             });
@@ -1570,13 +1045,8 @@
             }
 
             const otherUsers = cachedUsers.filter(u => u.id !== currentUser.uid);
-            shareClueTo.innerHTML = '<option value="">-- Sélectionner un agent --</option>';
-            otherUsers.forEach(user => {
-                const option = document.createElement('option');
-                option.value = user.id;
-                option.textContent = (user.name || "Agent").toUpperCase();
-                shareClueTo.appendChild(option);
-            });
+            shareClueTo.innerHTML = '<option value="">-- Sélectionner un agent --</option>' +
+                otherUsers.map(user => `<option value="${user.id}">${(user.name || "Agent").toUpperCase()}</option>`).join('');
         }
 
         function shareClue() {
@@ -1593,28 +1063,23 @@
             const clue = userClues[clueIndex];
             if (!clue) return;
 
-            let clueText = clue.url || clue.text;
             getPublicRef('messages').add({
-                text: `[INDICE] ${clueText}`,
+                text: `[INDICE] ${clue.url || clue.text}`,
                 senderId: currentUser.uid,
                 senderName: profileData.name || "Agent",
                 target: targetUserId,
                 ts: Date.now(),
                 type: 'clue'
             }).then(() => {
-                showNotification("Indice partagé", `L'indice a été envoyé à ${(cachedUsers.find(u => u.id === targetUserId)?.name || "l'agent").toUpperCase()}.`, 'blue');
+                const agentName = cachedUsers.find(u => u.id === targetUserId)?.name || "l'agent";
+                showNotification("Indice partagé", `L'indice a été envoyé à ${agentName.toUpperCase()}.`, 'blue');
                 clueSelect.value = '';
                 shareClueTo.innerHTML = '<option value="">-- Sélectionner un agent --</option>';
                 document.getElementById('share-clue-btn').disabled = true;
-            }).catch(err => {
-                console.error("Erreur partage indice :", err);
-                alert("Erreur lors du partage de l'indice.");
             });
         }
 
-        // ======================
-        // GESTION MESSAGERIE
-        // ======================
+        // ====================== GESTION MESSAGERIE ======================
         function updateMessagingStatus() {
             const statusEl = document.getElementById('messaging-status');
             const chatSendBtn = document.getElementById('chat-send');
@@ -1650,9 +1115,7 @@
             });
         }
 
-        // ======================
-        // GESTION AUTHENTIFICATION
-        // ======================
+        // ====================== GESTION AUTHENTIFICATION ======================
         function toggleAuthMode(isReg) {
             document.getElementById('login-fields').classList.toggle('hidden', isReg);
             document.getElementById('register-fields').classList.toggle('hidden', !isReg);
@@ -1661,45 +1124,40 @@
         function logout() {
             if (confirm("Êtes-vous sûr de vouloir quitter la session ?")) {
                 stopQRScanner();
-                auth.signOut()
-                    .then(() => {
-                        document.getElementById('auth-screen').classList.remove('hidden');
-                        document.getElementById('main-app').classList.add('hidden');
-                        currentUser = null;
-                        profileData = null;
-                        userClues = [];
-                        document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
-                        document.querySelectorAll('.tab-btn-main').forEach(b => b.classList.remove('active'));
-                        document.getElementById('tab-game').classList.remove('hidden');
-                        document.getElementById('nav-game').classList.add('active');
-                        document.getElementById('email').value = '';
-                        document.getElementById('password').value = '';
-                        document.getElementById('chat-to').value = '';
-                        document.getElementById('chat-window').innerHTML = '';
-                        document.getElementById('modal-agent').classList.add('hidden');
-                        document.getElementById('lockdown-screen').classList.add('hidden');
-                        document.getElementById('reveal-screen').classList.add('hidden');
-                        document.getElementById('data-leak-notification').classList.add('hidden');
-                        document.getElementById('scanned-image-modal').classList.add('hidden');
-                        applyStormEffect(false);
-                    })
-                    .catch(err => {
-                        console.error("Erreur de déconnexion :", err);
-                        alert("Erreur lors de la déconnexion. Réessayez.");
-                    });
+                auth.signOut().then(() => {
+                    document.getElementById('auth-screen').classList.remove('hidden');
+                    document.getElementById('main-app').classList.add('hidden');
+                    currentUser = null;
+                    profileData = null;
+                    userClues = [];
+                    document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+                    document.querySelectorAll('.tab-btn-main').forEach(b => b.classList.remove('active'));
+                    document.getElementById('tab-game').classList.remove('hidden');
+                    document.getElementById('nav-game').classList.add('active');
+                    document.getElementById('email').value = '';
+                    document.getElementById('password').value = '';
+                    document.getElementById('chat-to').value = '';
+                    document.getElementById('chat-window').innerHTML = '';
+                    document.getElementById('modal-agent').classList.add('hidden');
+                    document.getElementById('lockdown-screen').classList.add('hidden');
+                    document.getElementById('reveal-screen').classList.add('hidden');
+                    document.getElementById('data-leak-notification').classList.add('hidden');
+                    document.getElementById('scanned-image-modal').classList.add('hidden');
+                    applyStormEffect(false);
+                }).catch(err => {
+                    console.error("Erreur de déconnexion :", err);
+                    alert("Erreur lors de la déconnexion. Réessayez.");
+                });
             }
         }
 
-        // ======================
-        // SYNCHRONISATION PROFIL
-        // ======================
+        // ====================== SYNCHRONISATION PROFIL ======================
         function syncProfile() {
             getUsersRef().doc(currentUser.uid).onSnapshot(doc => {
                 if (!doc.exists) return;
                 profileData = doc.data();
                 document.getElementById('user-display').innerText = (profileData.name || "Agent").toUpperCase();
 
-                // Charger les indices avec leurs noms
                 userClues = profileData.clues || [];
                 updateCluesUI();
 
@@ -1708,8 +1166,11 @@
                 chatSendBtn.classList.toggle('opacity-50', !messagingEnabled);
                 chatSendBtn.classList.toggle('cursor-not-allowed', !messagingEnabled);
 
+                // Afficher l'onglet Admin si l'utilisateur est admin
                 if (profileData.role === "admin") {
                     document.getElementById('nav-admin').classList.remove('hidden');
+                } else {
+                    document.getElementById('nav-admin').classList.add('hidden');
                 }
 
                 if (document.activeElement !== document.getElementById('notes-area')) {
@@ -1729,6 +1190,7 @@
                     document.getElementById('mission-content').innerText = profileData.mission;
                 }
             });
+
             startListeners();
             initQRCodeReader();
             listenMessagingStatus();
@@ -1736,13 +1198,11 @@
             listenUploadedFiles();
         }
 
-        // ======================
-        // ÉCOUTEURS FIREBASE
-        // ======================
+        // ====================== ÉCOUTEURS FIREBASE ======================
         function startListeners() {
             const isAdmin = currentUser && currentUser.uid === ADMIN_UID;
 
-            // Timer (écoute pour tous les utilisateurs)
+            // Timer
             getPublicRef('game').doc('timer').onSnapshot(doc => {
                 if (doc.exists) {
                     timerVal = doc.data().val;
@@ -1751,37 +1211,38 @@
                 }
             });
 
-            // Alertes (y compris les images)
+            // Alertes
             getPublicRef('alerts').onSnapshot(snap => {
                 const infoList = document.getElementById('info-list');
                 const alerts = snap.docs.map(d => d.data()).sort((a, b) => b.ts - a.ts);
-                if (alerts.length > 0) {
-                    infoList.innerHTML = '';
-                    alerts.forEach(a => {
-                        const dateStr = new Date(a.ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-                        const div = document.createElement('div');
-                        div.className = "border-b border-red-900 pb-3 mb-3 last:border-0";
 
+                if (alerts.length > 0) {
+                    infoList.innerHTML = alerts.map(a => {
+                        const dateStr = new Date(a.ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
                         if (a.type === 'image') {
-                            div.innerHTML = `
-                                <div class="flex justify-between items-center mb-1">
-                                    <span class="text-[8px] text-red-500 font-bold uppercase">Transmission QG (Image)</span>
-                                    <span class="text-[8px] text-gray-700">${dateStr}</span>
+                            return `
+                                <div class="border-b border-red-900 pb-3 mb-3 last:border-0">
+                                    <div class="flex justify-between items-center mb-1">
+                                        <span class="text-[8px] text-red-500 font-bold uppercase">Transmission QG (Image)</span>
+                                        <span class="text-[8px] text-gray-700">${dateStr}</span>
+                                    </div>
+                                    <div class="text-red-100 mb-2">${a.text || ""}</div>
+                                    ${a.imageUrl ? `<img src="${a.imageUrl}" alt="${a.name || 'Image'}" class="alert-image" onerror="this.style.display='none'">` : ''}
                                 </div>
-                                <div class="text-red-100 mb-2">${a.text || ""}</div>
-                                ${a.imageUrl ? `<img src="${a.imageUrl}" alt="${a.name || 'Image'}" class="alert-image" onerror="this.style.display='none'">` : ''}
                             `;
                         } else {
-                            div.innerHTML = `
-                                <div class="flex justify-between items-center mb-1">
-                                    <span class="text-[8px] text-red-500 font-bold uppercase">Transmission QG</span>
-                                    <span class="text-[8px] text-gray-700">${dateStr}</span>
+                            return `
+                                <div class="border-b border-red-900 pb-3 mb-3 last:border-0">
+                                    <div class="flex justify-between items-center mb-1">
+                                        <span class="text-[8px] text-red-500 font-bold uppercase">Transmission QG</span>
+                                        <span class="text-[8px] text-gray-700">${dateStr}</span>
+                                    </div>
+                                    <div class="text-red-100">${a.text}</div>
                                 </div>
-                                <div class="text-red-100">${a.text}</div>
                             `;
                         }
-                        infoList.appendChild(div);
-                    });
+                    }).join('');
+
                     const latest = alerts[0];
                     if (latest.ts > lastAlertTs) {
                         playSound('alert');
@@ -1834,15 +1295,10 @@
 
                 const chatToSelect = document.getElementById('chat-to');
                 const currentVal = chatToSelect.value;
-                chatToSelect.innerHTML = '<option value="">-- Sélectionner --</option>';
-                const others = cachedUsers.filter(u => u.id !== currentUser.uid);
-                others.forEach(u => {
-                    const option = document.createElement('option');
-                    option.value = u.id;
-                    option.textContent = (u.name || "Agent").toUpperCase();
-                    chatToSelect.appendChild(option);
-                });
-                if (currentVal && others.some(o => o.id === currentVal)) {
+                chatToSelect.innerHTML = '<option value="">-- Sélectionner --</option>' +
+                    cachedUsers.filter(u => u.id !== currentUser.uid).map(u => `<option value="${u.id}">${(u.name || "Agent").toUpperCase()}</option>`).join('');
+
+                if (currentVal && cachedUsers.some(o => o.id === currentVal)) {
                     chatToSelect.value = currentVal;
                 }
                 renderMessages();
@@ -1882,9 +1338,7 @@
             });
         }
 
-        // ======================
-        // FONCTIONS D'AFFICHAGE
-        // ======================
+        // ====================== FONCTIONS D'AFFICHAGE ======================
         function renderMessages() {
             const chatWindow = document.getElementById('chat-window');
             const targetId = document.getElementById('chat-to').value;
@@ -1894,21 +1348,17 @@
             if (!targetId) return;
 
             allMessages.forEach(m => {
-                let visible = false;
                 const isBetweenMeAndTarget = (m.senderId === currentUser.uid && m.target === targetId) ||
                     (m.senderId === targetId && m.target === currentUser.uid);
                 const isAdminViewing = isAdmin && (m.senderId === targetId || m.target === targetId);
-                if (isBetweenMeAndTarget || isAdminViewing) visible = true;
 
-                if (visible) {
+                if (isBetweenMeAndTarget || isAdminViewing) {
                     const isByMe = m.senderId === currentUser.uid;
                     const timeStr = new Date(m.ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+
                     const div = document.createElement('div');
                     div.className = `p-3 rounded-lg max-w-[90%] ${isByMe ? 'chat-bubble-me self-end ml-auto' : 'chat-bubble-them self-start mr-auto'}`;
-
-                    if (m.type === 'clue') {
-                        div.className += " border-l-2 border-green-500";
-                    }
+                    if (m.type === 'clue') div.className += " border-l-2 border-green-500";
 
                     div.innerHTML = `
                         <div class="flex justify-between items-center mb-1 gap-4">
@@ -1924,41 +1374,19 @@
 
         function updateAdminUI(users) {
             const tbody = document.getElementById('admin-table-body');
-            tbody.innerHTML = '';
-            users.filter(u => u.id !== ADMIN_UID).forEach(u => {
-                const tr = document.createElement('tr');
-                tr.className = "border-b border-gray-900 hover:bg-white/5";
-                tr.innerHTML = `
+            tbody.innerHTML = users.filter(u => u.id !== ADMIN_UID).map(u => `
+                <tr class="border-b border-gray-900 hover:bg-white/5">
                     <td class="p-2 font-bold text-gray-300">${u.name || "---"}</td>
                     <td class="p-2 text-gray-500 uppercase">${u.role}</td>
                     <td class="p-2 text-yellow-600 font-bold">${u.suspect || "???"}</td>
                     <td class="p-2 text-right">
                         <button onclick="openAgentModal('${u.id}')" class="bg-blue-900/40 border border-blue-700 px-3 py-1 text-[8px] font-bold hover:bg-blue-700">Editer</button>
-                    </td>`;
-                tbody.appendChild(tr);
-            });
+                    </td>
+                </tr>
+            `).join('');
         }
 
-        function updateTimerUI() {
-            const display = document.getElementById('timer-display');
-            const h = Math.floor(timerVal / 3600);
-            const m = Math.floor((timerVal % 3600) / 60);
-            const s = timerVal % 60;
-            display.innerText = timerVal >= 3600
-                ? `${h}:${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`
-                : `${m}:${s < 10 ? '0' : ''}${s}`;
-
-            if (timerVal <= 60 && timerVal > 0 && timerRunning && !alarmPlayed) {
-                playAlarmSound();
-                alarmPlayed = true;
-            } else if (timerVal > 60 || !timerRunning) {
-                alarmPlayed = false;
-            }
-        }
-
-        // ======================
-        // FONCTIONS D'ACTION
-        // ======================
+        // ====================== FONCTIONS D'ACTION ======================
         function sendChatMessage() {
             if (!messagingEnabled) {
                 alert("La messagerie est désactivée par le QG (tempête en cours).");
@@ -1968,6 +1396,7 @@
             const text = msgInput.value.trim();
             const target = document.getElementById('chat-to').value;
             if (!text || !target || !profileData) return;
+
             getPublicRef('messages').add({
                 text: text,
                 senderId: currentUser.uid,
@@ -1982,17 +1411,16 @@
             if (!currentUser) return;
             const notes = document.getElementById('notes-area').value;
             const suspect = document.getElementById('suspect-input').value.toUpperCase();
-            getUsersRef().doc(currentUser.uid).update({ notes, suspect })
-                .then(() => {
-                    const btn = document.getElementById('save-investigation');
-                    const originalText = btn.innerText;
-                    btn.innerText = "✓ DOSSIER MIS À JOUR";
-                    btn.classList.replace('bg-blue-900', 'bg-green-700');
-                    setTimeout(() => {
-                        btn.innerText = originalText;
-                        btn.classList.replace('bg-green-700', 'bg-blue-900');
-                    }, 2000);
-                });
+            getUsersRef().doc(currentUser.uid).update({ notes, suspect }).then(() => {
+                const btn = document.getElementById('save-investigation');
+                const originalText = btn.innerText;
+                btn.innerText = "✓ DOSSIER MIS À JOUR";
+                btn.classList.replace('bg-blue-900', 'bg-green-700');
+                setTimeout(() => {
+                    btn.innerText = originalText;
+                    btn.classList.replace('bg-green-700', 'bg-blue-900');
+                }, 2000);
+            });
         }
 
         function submitFinalReport() {
@@ -2024,8 +1452,7 @@
             if (!currentUser || currentUser.uid !== ADMIN_UID) return;
             const mins = parseInt(document.getElementById('admin-timer-input').value);
             if (isNaN(mins)) return;
-            const totalSeconds = mins * 60;
-            getPublicRef('game').doc('timer').set({ val: totalSeconds }, { merge: true });
+            getPublicRef('game').doc('timer').set({ val: mins * 60 }, { merge: true });
         }
 
         function sendAlert() {
@@ -2055,98 +1482,56 @@
         function saveAgentMission() {
             if (!currentAgentId || !currentUser || currentUser.uid !== ADMIN_UID) return;
             const mission = document.getElementById('admin-mission-input').value;
-            getUsersRef().doc(currentAgentId).update({ mission })
-                .then(closeAgentModal)
-                .catch(err => console.error("Erreur :", err));
+            getUsersRef().doc(currentAgentId).update({ mission }).then(closeAgentModal);
         }
 
         function switchTab(tab) {
             currentTab = tab;
-            if (tab === 'game') {
-                document.getElementById('dot-game').style.display = 'none';
-            }
+            if (tab === 'game') document.getElementById('dot-game').style.display = 'none';
+
             document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
             document.querySelectorAll('.tab-btn-main').forEach(b => b.classList.remove('active'));
             document.getElementById(`tab-${tab}`).classList.remove('hidden');
             document.getElementById(`nav-${tab}`).classList.add('active');
         }
 
-        // ======================
-        // ÉCOUTEURS D'ÉVÉNEMENTS
-        // ======================
+        // ====================== ÉVÉNEMENTS ======================
         document.getElementById('toggle-register').addEventListener('click', () => toggleAuthMode(true));
         document.getElementById('toggle-login').addEventListener('click', () => toggleAuthMode(false));
         document.getElementById('login-btn').addEventListener('click', () => {
             const email = document.getElementById('email').value.trim();
             const password = document.getElementById('password').value;
-            if (!email || !password) {
-                alert("Veuillez remplir tous les champs.");
-                return;
-            }
-            auth.signInWithEmailAndPassword(email, password)
-                .catch(err => {
-                    console.error("Erreur de connexion :", err);
-                    alert("Accès refusé. Vérifiez vos identifiants.");
-                });
+            if (!email || !password) return alert("Veuillez remplir tous les champs.");
+            auth.signInWithEmailAndPassword(email, password).catch(() => alert("Accès refusé. Vérifiez vos identifiants."));
         });
         document.getElementById('register-btn').addEventListener('click', () => {
             const name = document.getElementById('reg-name').value.trim();
             const email = document.getElementById('reg-email').value.trim();
             const password = document.getElementById('reg-password').value;
-            if (!name || !email || !password) {
-                alert("Veuillez remplir tous les champs.");
-                return;
-            }
-            auth.createUserWithEmailAndPassword(email, password)
-                .then(cred => {
-                    getUsersRef().doc(cred.user.uid).set({
-                        name: name,
-                        role: cred.user.uid === ADMIN_UID ? "admin" : "joueur",
-                        notes: '',
-                        suspect: '',
-                        mission: '',
-                        clues: [],
-                        ts: Date.now()
-                    });
-                })
-                .catch(err => {
-                    console.error("Erreur d'inscription :", err);
-                    alert("Erreur lors de l'inscription. Réessayez.");
+            if (!name || !email || !password) return alert("Veuillez remplir tous les champs.");
+            auth.createUserWithEmailAndPassword(email, password).then(cred => {
+                getUsersRef().doc(cred.user.uid).set({
+                    name: name,
+                    role: cred.user.uid === ADMIN_UID ? "admin" : "joueur",
+                    notes: '',
+                    suspect: '',
+                    mission: '',
+                    clues: [],
+                    ts: Date.now()
                 });
+            }).catch(() => alert("Erreur lors de l'inscription."));
         });
         document.getElementById('logout-btn').addEventListener('click', logout);
-        document.getElementById('chat-msg').addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') sendChatMessage();
-        });
+        document.getElementById('chat-msg').addEventListener('keydown', e => { if (e.key === 'Enter') sendChatMessage(); });
         document.getElementById('chat-send').addEventListener('click', sendChatMessage);
         document.getElementById('save-investigation').addEventListener('click', saveInvestigation);
         document.getElementById('submit-final-report').addEventListener('click', submitFinalReport);
         document.getElementById('close-modal-agent').addEventListener('click', closeAgentModal);
         document.getElementById('save-mission-btn').addEventListener('click', saveAgentMission);
-        document.getElementById('disable-messaging').addEventListener('click', () => {
-            if (currentUser && currentUser.uid === ADMIN_UID) {
-                messagingEnabled = false;
-                updateMessagingStatus();
-            }
-        });
-        document.getElementById('enable-messaging').addEventListener('click', () => {
-            if (currentUser && currentUser.uid === ADMIN_UID) {
-                messagingEnabled = true;
-                updateMessagingStatus();
-            }
-        });
-        document.getElementById('enable-data-leak').addEventListener('click', () => {
-            if (currentUser && currentUser.uid === ADMIN_UID) {
-                dataLeakEnabled = true;
-                updateDataLeakStatus();
-            }
-        });
-        document.getElementById('disable-data-leak').addEventListener('click', () => {
-            if (currentUser && currentUser.uid === ADMIN_UID) {
-                dataLeakEnabled = false;
-                updateDataLeakStatus();
-            }
-        });
+        document.getElementById('disable-messaging').addEventListener('click', () => { if (currentUser && currentUser.uid === ADMIN_UID) { messagingEnabled = false; updateMessagingStatus(); } });
+        document.getElementById('enable-messaging').addEventListener('click', () => { if (currentUser && currentUser.uid === ADMIN_UID) { messagingEnabled = true; updateMessagingStatus(); } });
+        document.getElementById('enable-data-leak').addEventListener('click', () => { if (currentUser && currentUser.uid === ADMIN_UID) { dataLeakEnabled = true; updateDataLeakStatus(); } });
+        document.getElementById('disable-data-leak').addEventListener('click', () => { if (currentUser && currentUser.uid === ADMIN_UID) { dataLeakEnabled = false; updateDataLeakStatus(); } });
         document.getElementById('add-selected-file').addEventListener('click', addLeakedFile);
         document.getElementById('phase-none').addEventListener('click', () => setPhase('none'));
         document.getElementById('phase-lockdown').addEventListener('click', () => setPhase('lockdown'));
@@ -2161,23 +1546,16 @@
         document.getElementById('share-clue-btn').addEventListener('click', shareClue);
         document.getElementById('fullscreen-timer-btn').addEventListener('click', toggleFullscreenTimer);
         document.getElementById('timer-display').addEventListener('click', toggleFullscreenTimer);
-        document.getElementById('look-btn').addEventListener('click', () => {
-            document.getElementById('data-leak-notification').classList.add('hidden');
-        });
+        document.getElementById('look-btn').addEventListener('click', () => document.getElementById('data-leak-notification').classList.add('hidden'));
         document.getElementById('disable-btn').addEventListener('click', () => {
-            if (currentUser && currentUser.uid === ADMIN_UID) {
-                dataLeakEnabled = false;
-                updateDataLeakStatus();
-            }
+            if (currentUser && currentUser.uid === ADMIN_UID) { dataLeakEnabled = false; updateDataLeakStatus(); }
             document.getElementById('data-leak-notification').classList.add('hidden');
         });
 
         // Fermer le plein écran avec la touche Escape
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
-                if (isFullscreenTimer) {
-                    toggleFullscreenTimer();
-                }
+                if (isFullscreenTimer) toggleFullscreenTimer();
                 if (!document.getElementById('scanned-image-modal').classList.contains('hidden')) {
                     document.getElementById('scanned-image-modal').classList.add('hidden');
                 }
@@ -2189,7 +1567,7 @@
             document.getElementById('real-clock').innerText = new Date().toLocaleTimeString();
         }, 1000);
 
-        // Timer (mise à jour pour tous les utilisateurs)
+        // Timer
         setInterval(() => {
             if (timerRunning && timerVal > 0) {
                 timerVal--;
@@ -2220,9 +1598,7 @@
         // PWA - Service Worker
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('sw.js')
-                    .then(reg => console.log('Service Worker enregistré :', reg))
-                    .catch(err => console.log('Erreur Service Worker :', err));
+                navigator.serviceWorker.register('sw.js').catch(err => console.log('Erreur Service Worker :', err));
             });
         }
     </script>
