@@ -26,6 +26,7 @@
             overflow-x: hidden;
         }
 
+        /* ===== EFFETS VISUELS ===== */
         .glitch-effect {
             position: relative;
             animation: glitch-skew 0.5s infinite linear alternate-reverse;
@@ -110,6 +111,7 @@
             100% { transform: skew(0deg); }
         }
 
+        /* ===== STYLES GÉNÉRAUX ===== */
         .terminal-card {
             background-color: #111;
             border: 1px solid #333;
@@ -379,6 +381,61 @@
             word-break: break-word;
         }
 
+        /* ===== MODAL PLEIN ÉCRAN POUR FUITE DE DONNÉES ===== */
+        #data-leak-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            text-align: center;
+        }
+        #data-leak-modal.hidden {
+            display: none;
+        }
+        #data-leak-modal-content {
+            background: #111;
+            border: 3px solid var(--color-green);
+            padding: 2rem;
+            border-radius: 8px;
+            max-width: 80%;
+            box-shadow: 0 0 30px rgba(34, 197, 94, 0.5);
+        }
+        #data-leak-modal h2 {
+            color: var(--color-green);
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+            text-shadow: 0 0 10px rgba(34, 197, 94, 0.5);
+        }
+        #data-leak-modal p {
+            color: #e5e5e5;
+            margin-bottom: 2rem;
+            font-size: 1.2rem;
+        }
+        #data-leak-modal button {
+            background: var(--color-green);
+            color: black;
+            border: none;
+            padding: 1rem 2rem;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        #data-leak-modal button:hover {
+            background: #16a34a;
+            transform: scale(1.05);
+        }
+
         /* ===== ADMIN - FUITE DE DONNÉES ===== */
         #admin-leaked-files-list {
             display: flex;
@@ -546,6 +603,15 @@
     </style>
 </head>
 <body id="main-body" class="min-h-screen p-3 md:p-6">
+    <!-- MODAL PLEIN ÉCRAN POUR FUITE DE DONNÉES -->
+    <div id="data-leak-modal" class="hidden">
+        <div id="data-leak-modal-content">
+            <h2>⚠️ FUITE DE DONNÉES DÉTECTÉE</h2>
+            <p>Le QG a identifié une fuite de données. Des fichiers ont été exposés.</p>
+            <button id="acknowledge-data-leak-btn">J’ai compris</button>
+        </div>
+    </div>
+
     <!-- MODAL POUR AFFICHER L'IMAGE SCANNÉE -->
     <div id="scanned-image-modal" class="hidden">
         <div id="scanned-image-modal-content">
@@ -771,6 +837,7 @@
                         <select id="share-clue-to" class="flex-1 bg-black border border-green-800 p-2 text-xs outline-none focus:border-green-500 text-green-200">
                             <option value="">-- Sélectionner un agent --</option>
                         </select>
+                        <!-- NOUVEAU : Bouton désactivé si messagerie désactivée -->
                         <button id="share-clue-btn" class="bg-green-800 px-4 py-2 text-[9px] font-bold uppercase hover:bg-green-600 transition-colors" disabled>Partager</button>
                     </div>
                 </div>
@@ -812,6 +879,10 @@
                         <div class="flex gap-2 mb-2">
                             <button id="enable-data-leak" class="flex-1 bg-orange-800 p-2 text-[8px] font-bold uppercase hover:bg-orange-700">Activer Fuite</button>
                             <button id="disable-data-leak" class="flex-1 bg-gray-800 p-2 text-[8px] font-bold uppercase hover:bg-gray-700">Désactiver Fuite</button>
+                        </div>
+                        <!-- NOUVEAU : Champ pour ajouter un texte personnalisé -->
+                        <div class="flex gap-2 mb-2">
+                            <input type="text" id="leak-text-input" placeholder="Texte personnalisé (optionnel)" class="flex-1 bg-black border border-purple-800 p-2 text-xs outline-none focus:border-purple-500 text-purple-200">
                         </div>
                         <div class="flex gap-2 mb-2">
                             <select id="available-files-select" class="flex-1 bg-black border border-purple-800 p-2 text-xs outline-none focus:border-purple-500 text-purple-200">
@@ -880,6 +951,7 @@
 
     <!-- Son d'alarme -->
     <audio id="alarm-sound" src="data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2teleQAA" preload="auto"></audio>
+    <audio id="acknowledge-sound" src="data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqEbF1fdJivrJBhNjVgodDbq2EcBj+a2teleQAA" preload="auto"></audio>
 
     <script>
         // ====================== CONFIGURATION FIREBASE ======================
@@ -988,6 +1060,12 @@
             alarmSound.play().catch(console.error);
         }
 
+        function playAcknowledgeSound() {
+            const sound = document.getElementById('acknowledge-sound');
+            sound.currentTime = 0;
+            sound.play().catch(console.error);
+        }
+
         function playSound(type) {
             try {
                 const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -1059,13 +1137,18 @@
         function updateDataLeakStatus() {
             const leakContainer = document.getElementById('leaked-files-container');
             const leakNotification = document.getElementById('data-leak-notification');
+            const leakModal = document.getElementById('data-leak-modal');
 
             if (dataLeakEnabled) {
                 leakNotification.classList.remove('hidden');
                 leakContainer.classList.add('visible');
+                // Afficher le modal plein écran
+                leakModal.classList.remove('hidden');
             } else {
                 leakNotification.classList.add('hidden');
                 leakContainer.classList.remove('visible');
+                // Cacher le modal
+                leakModal.classList.add('hidden');
             }
 
             if (currentUser && currentUser.uid === ADMIN_UID) {
@@ -1115,8 +1198,26 @@
 
         function addLeakedFile() {
             if (!currentUser || currentUser.uid !== ADMIN_UID) return;
+
             const select = document.getElementById('available-files-select');
+            const textInput = document.getElementById('leak-text-input');
             const selectedIndex = select.value;
+            const customText = textInput.value.trim();
+
+            // Si un texte personnalisé est saisi (sans fichier sélectionné)
+            if (!selectedIndex && customText) {
+                leakedFiles.push({
+                    text: customText,
+                    name: `Texte - ${new Date().toLocaleTimeString()}`,
+                    ts: Date.now()
+                });
+                textInput.value = '';
+                updateDataLeakStatus();
+                showNotification("Texte ajouté", `Le texte a été ajouté à la fuite.`, 'green');
+                return;
+            }
+
+            // Si un fichier est sélectionné
             if (!selectedIndex) return;
 
             const file = allUploadedFiles[selectedIndex];
@@ -1424,11 +1525,12 @@
                 `).join('');
 
             clueSelect.addEventListener('change', () => {
-                shareClueBtn.disabled = !clueSelect.value;
+                shareClueBtn.disabled = !clueSelect.value || !messagingEnabled;
                 updateShareClueToOptions();
             });
 
-            shareClueBtn.disabled = !clueSelect.value;
+            // NOUVEAU : Désactiver le bouton si la messagerie est désactivée
+            shareClueBtn.disabled = !clueSelect.value || !messagingEnabled;
             updateShareClueToOptions();
         }
 
@@ -1459,6 +1561,11 @@
         }
 
         function shareClue() {
+            if (!messagingEnabled) {
+                showNotification("Messagerie désactivée", "Le QG a désactivé la messagerie. Impossible de partager un indice.", 'red');
+                return;
+            }
+
             const clueSelect = document.getElementById('clue-select');
             const shareClueTo = document.getElementById('share-clue-to');
             const clueIndex = clueSelect.value;
@@ -1630,6 +1737,7 @@
             const chatSendBtn = document.getElementById('chat-send');
             const chatInput = document.getElementById('chat-msg');
             const chatToSelect = document.getElementById('chat-to');
+            const shareClueBtn = document.getElementById('share-clue-btn');
 
             if (messagingEnabled) {
                 statusEl.textContent = "ACTIVE";
@@ -1652,6 +1760,9 @@
                 chatInput.placeholder = "Messagerie désactivée (Tempête)";
                 applyStormEffect(true);
             }
+
+            // NOUVEAU : Désactiver le bouton "Partager un indice" si messagerie désactivée
+            shareClueBtn.disabled = !messagingEnabled || !document.getElementById('clue-select').value;
 
             if (currentUser && currentUser.uid === ADMIN_UID) {
                 getPublicRef('game').doc('settings').set({ messagingEnabled }, { merge: true });
@@ -1695,6 +1806,7 @@
                     document.getElementById('reveal-screen').classList.add('hidden');
                     document.getElementById('data-leak-notification').classList.add('hidden');
                     document.getElementById('scanned-image-modal').classList.add('hidden');
+                    document.getElementById('data-leak-modal').classList.add('hidden');
                     applyStormEffect(false);
                 }).catch(err => {
                     console.error("Erreur de déconnexion :", err);
@@ -2075,6 +2187,15 @@
             }
             document.getElementById('data-leak-notification').classList.add('hidden');
         });
+        // NOUVEAU : Bouton de confirmation du modal plein écran
+        document.getElementById('acknowledge-data-leak-btn').addEventListener('click', () => {
+            document.getElementById('data-leak-modal').classList.add('hidden');
+            playAcknowledgeSound();
+            // Marquer comme lu dans Firestore si admin
+            if (currentUser && currentUser.uid === ADMIN_UID) {
+                getPublicRef('game').doc('settings').set({ dataLeakAcknowledged: true }, { merge: true });
+            }
+        });
 
         // Écouteur pour le changement de cible dans le chat
         document.getElementById('chat-to').addEventListener('change', function() {
@@ -2106,12 +2227,21 @@
             chatSendBtn.classList.toggle('cursor-not-allowed', chatSendBtn.disabled);
         });
 
+        // Écouteur pour le select des indices (activation/désactivation du bouton Partager)
+        document.getElementById('clue-select').addEventListener('change', function() {
+            const shareClueBtn = document.getElementById('share-clue-btn');
+            shareClueBtn.disabled = !this.value || !messagingEnabled;
+        });
+
         // Fermer le plein écran avec la touche Escape
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 if (isFullscreenTimer) toggleFullscreenTimer();
                 if (!document.getElementById('scanned-image-modal').classList.contains('hidden')) {
                     document.getElementById('scanned-image-modal').classList.add('hidden');
+                }
+                if (!document.getElementById('data-leak-modal').classList.contains('hidden')) {
+                    document.getElementById('data-leak-modal').classList.add('hidden');
                 }
             }
         });
