@@ -1217,24 +1217,29 @@
                 : leakedFiles.map(file => renderFileItem(file, true)).join('');
         }
 
-        function addLeakedFile(file) {
-            if (!currentUser || currentUser.uid !== ADMIN_UID) return;
+function addLeakedFile(file) {
+    if (!currentUser || currentUser.uid !== ADMIN_UID) return;
 
-            // Vérifier si le fichier existe déjà (même URL ou même texte)
-            const exists = leakedFiles.some(f =>
-                (f.url && f.url === file.url) ||
-                (f.text && f.text === file.text)
-            );
+    // Vérifier si le fichier existe déjà (même URL)
+    const exists = leakedFiles.some(f => f.url === file.url);
 
-            if (exists) {
-                showNotification("Déjà présent", "Ce fichier ou texte existe déjà dans la fuite.", 'green');
-                return;
-            }
+    if (exists) {
+        showNotification("Déjà présent", "Ce fichier existe déjà dans la fuite.", 'green');
+        return;
+    }
 
-            leakedFiles.push(file);
-            updateDataLeakStatus();
-            showNotification("Ajouté", "Le fichier/texte a été ajouté à la fuite.", 'green');
-        }
+    // Conserver le nom original (ex: "data-156")
+    leakedFiles.push({
+        url: file.url,
+        name: file.name || file.text || `Fichier-${Math.floor(Math.random() * 1000)}`,
+        text: file.text,
+        isImage: true,
+        ts: Date.now()
+    });
+
+    updateDataLeakStatus();
+    showNotification("Ajouté", "Le fichier a été ajouté à la fuite.", 'green');
+}
 
         function removeLeakedFile(index) {
             if (!currentUser || currentUser.uid !== ADMIN_UID) return;
@@ -1243,13 +1248,14 @@
             showNotification("Supprimé", "Le fichier a été retiré de la fuite.", 'green');
         }
 
-        function updateAvailableFilesList() {
-            const select = document.getElementById('available-files-select');
-            select.innerHTML = '<option value="">-- Sélectionner un fichier existant --</option>' +
-                allUploadedFiles.map((file, index) => {
-                    const displayName = file.name || file.text || `Fichier ${index}`;
-                    return `<option value="${index}">${displayName.substring(0, 50)}${displayName.length > 50 ? '...' : ''}</option>`;
-                }).join('');
+function updateAvailableFilesList() {
+    const select = document.getElementById('available-files-select');
+    select.innerHTML = '<option value="">-- Sélectionner un fichier existant --</option>' +
+        allUploadedFiles.map((file, index) => {
+            // Afficher le nom du fichier (ex: "data-156") ou un nom par défaut
+            const displayName = file.name || file.text || `Fichier ${index}`;
+            return `<option value="${index}">${displayName}</option>`;
+        }).join('');
         }
 
         function listenDataLeakStatus() {
@@ -1263,52 +1269,43 @@
             });
         }
 
-        function listenUploadedFiles() {
-            // Écouter les fichiers uploadés par l'admin
-            getPublicRef('uploaded_files').onSnapshot(snap => {
-                const uploadedFiles = snap.docs.map(doc => doc.data());
-                allUploadedFiles = [...uploadedFiles];
-                updateAvailableFilesList();
-            });
+function listenUploadedFiles() {
+    // Écouter les fichiers uploadés par l'admin (pour compatibilité)
+    getPublicRef('uploaded_files').onSnapshot(snap => {
+        const uploadedFiles = snap.docs.map(doc => doc.data());
+        updateAllUploadedFiles(uploadedFiles);
+    });
 
-            // Écouter les indices (images) de tous les joueurs pour l'admin
-            if (currentUser && currentUser.uid === ADMIN_UID) {
-                getUsersRef().onSnapshot(snap => {
-                    const allUsers = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-                    const playerImages = [];
+    // Écouter les indices (images) de TOUS les joueurs (y compris l'admin)
+    getUsersRef().onSnapshot(snap => {
+        const allUsers = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        const allPlayerImages = [];
 
-                    allUsers.forEach(user => {
-                        if (user.clues) {
-                            user.clues.forEach(clue => {
-                                if (clue.isImage && clue.url) {
-                                    playerImages.push({
-                                        name: `${user.name || "Agent"} - ${clue.text}`,
-                                        url: clue.url,
-                                        text: clue.text,
-                                        userId: user.id,
-                                        userName: user.name || "Agent",
-                                        isImage: true
-                                    });
-                                }
-                            });
-                        }
-                    });
-
-                    // Fusionner avec les fichiers uploadés par l'admin (sans doublons)
-                    const uniqueFiles = [];
-                    const seenUrls = new Set();
-                    [...uploadedFiles, ...playerImages].forEach(file => {
-                        if (!seenUrls.has(file.url)) {
-                            seenUrls.add(file.url);
-                            uniqueFiles.push(file);
-                        }
-                    });
-                    allUploadedFiles = uniqueFiles;
-                    updateAvailableFilesList();
+        allUsers.forEach(user => {
+            if (user.clues) {
+                user.clues.forEach(clue => {
+                    if (clue.isImage && clue.url) {
+                        // On garde le nom original (ex: "data-156")
+                        allPlayerImages.push({
+                            name: clue.text, // Nom original (ex: "data-156")
+                            url: clue.url,
+                            text: clue.text,
+                            userId: user.id,
+                            userName: user.name || "Agent",
+                            isImage: true
+                        });
+                    }
                 });
             }
-        }
+        });
 
+        // Fusionner avec les fichiers uploadés par l'admin
+        getPublicRef('uploaded_files').get().then(snap => {
+            const adminFiles = snap.docs.map(doc => doc.data());
+            updateAllUploadedFiles([...adminFiles, ...allPlayerImages]);
+        });
+    });
+}
         // ====================== LECTEUR QR CODE ======================
         async function startQRScanner() {
             if (isScanning) return;
@@ -1406,53 +1403,57 @@
         }
 
         // ====================== DIFFUSION D'IMAGE (ADMIN) ======================
-        function sendImageBroadcast() {
-            if (!currentUser || currentUser.uid !== ADMIN_UID) return;
+function sendImageBroadcast() {
+    if (!currentUser || currentUser.uid !== ADMIN_UID) return;
 
-            const imageUrl = document.getElementById('image-url-input').value.trim();
-            const imageText = document.getElementById('image-text-input').value.trim();
+    const imageUrl = document.getElementById('image-url-input').value.trim();
+    const imageText = document.getElementById('image-text-input').value.trim();
 
-            if (!imageUrl) {
-                showNotification("Erreur", "Veuillez entrer une URL d'image valide.", 'red');
-                return;
-            }
+    if (!imageUrl) {
+        showNotification("Erreur", "Veuillez entrer une URL d'image valide.", 'red');
+        return;
+    }
 
-            if (!imageUrl.startsWith('http://') && !imageUrl.startsWith('https://')) {
-                showNotification("Erreur", "L'URL doit commencer par http:// ou https://", 'red');
-                return;
-            }
+    if (!imageUrl.startsWith('http://') && !imageUrl.startsWith('https://')) {
+        showNotification("Erreur", "L'URL doit commencer par http:// ou https://", 'red');
+        return;
+    }
 
-            const randomName = generateRandomDataName();
+    // Vérifier si cette URL existe déjà dans les fichiers des joueurs
+    let fileName = imageText || `Data-${Math.floor(Math.random() * 1000).toString().padStart(3, '0')}`;
+    const existingFile = allUploadedFiles.find(f => f.url === imageUrl);
+    if (existingFile) {
+        fileName = existingFile.name || existingFile.text || fileName;
+    }
 
-            // Ajouter à la collection uploaded_files pour référence
-            getPublicRef('uploaded_files').add({
-                name: randomName,
-                url: imageUrl,
-                text: imageText || randomName,
-                ts: Date.now(),
-                isImage: true
-            }).then(() => {
-                // Envoyer une alerte avec l'image
-                getPublicRef('alerts').add({
-                    text: imageText || "Image partagée par le QG",
-                    imageUrl: imageUrl,
-                    name: randomName,
-                    ts: Date.now(),
-                    type: 'image'
-                }).then(() => {
-                    document.getElementById('image-url-input').value = '';
-                    document.getElementById('image-text-input').value = '';
-                    showNotification("Succès", "L'image a été diffusée à tous les agents.", 'green');
-                }).catch(err => {
-                    console.error("Erreur diffusion alerte :", err);
-                    showNotification("Erreur", "Impossible de diffuser l'alerte.", 'red');
-                });
-            }).catch(err => {
-                console.error("Erreur upload fichier :", err);
-                showNotification("Erreur", "Impossible d'enregistrer le fichier.", 'red');
-            });
-        }
-
+    // Ajouter à la collection uploaded_files pour référence
+    getPublicRef('uploaded_files').add({
+        name: fileName,
+        url: imageUrl,
+        text: imageText || fileName,
+        ts: Date.now(),
+        isImage: true
+    }).then(() => {
+        // Envoyer une alerte avec l'image
+        getPublicRef('alerts').add({
+            text: imageText || `Image partagée par le QG : ${fileName}`,
+            imageUrl: imageUrl,
+            name: fileName,
+            ts: Date.now(),
+            type: 'image'
+        }).then(() => {
+            document.getElementById('image-url-input').value = '';
+            document.getElementById('image-text-input').value = '';
+            showNotification("Succès", "L'image a été diffusée à tous les agents.", 'green');
+        }).catch(err => {
+            console.error("Erreur diffusion alerte :", err);
+            showNotification("Erreur", "Impossible de diffuser l'alerte.", 'red');
+        });
+    }).catch(err => {
+        console.error("Erreur upload fichier :", err);
+        showNotification("Erreur", "Impossible d'enregistrer le fichier.", 'red');
+    });
+}
         // ====================== GESTION DES INDICES ======================
         function addClue(clueText, customName = null) {
             if (!currentUser) return;
@@ -1477,7 +1478,7 @@
             );
 
             if (clueExists) {
-                showNotification("Indice déjà enregistré", "Cet indice a déjà été scanné.", 'blue');
+                showNotification("Indice déjà enregistré", "Cet indice a déjà été scanné.", 'green');
                 return;
             }
 
@@ -1491,7 +1492,7 @@
 
             // Sauvegarder dans Firestore
             getUsersRef().doc(currentUser.uid).update({ clues: userClues }).then(() => {
-                showNotification("Indice enregistré", isImage ? "L'image a été ajoutée à votre dossier." : "L'indice a été ajouté à votre dossier.", 'blue');
+                showNotification("Indice enregistré", isImage ? "L'image a été ajoutée à votre dossier." : "L'indice a été ajouté à votre dossier.", 'green');
                 updateCluesUI();
             }).catch(err => {
                 console.error("Erreur sauvegarde indice :", err);
@@ -1550,7 +1551,7 @@
             userClues.splice(index, 1);
             getUsersRef().doc(currentUser.uid).update({ clues: userClues }).then(() => {
                 updateCluesUI();
-                showNotification("Indice supprimé", "L'indice a été retiré de votre dossier.", 'blue');
+                showNotification("Indice supprimé", "L'indice a été retiré de votre dossier.", 'green');
             }).catch(err => {
                 console.error("Erreur suppression indice :", err);
                 showNotification("Erreur", "Impossible de supprimer l'indice.", 'red');
