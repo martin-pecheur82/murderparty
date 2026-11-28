@@ -2166,94 +2166,93 @@ async function submitFinalReport() {
             }
         }
 
+
         // ====================== ÉVÉNEMENTS ======================
 
-document.getElementById('register-btn').addEventListener('click', async () => {
-    const name = document.getElementById('reg-name').value.trim();
-    const email = document.getElementById('reg-email').value.trim();
-    const password = document.getElementById('reg-password').value;
+        // INSCRIPTION
+        document.getElementById('register-btn').addEventListener('click', async () => {
+            const name = document.getElementById('reg-name').value.trim();
+            const email = document.getElementById('reg-email').value.trim();
+            const password = document.getElementById('reg-password').value;
 
-    if (!name || !email || !password) {
-        alert("Veuillez remplir tous les champs.");
-        return;
-    }
+            if (!name || !email || !password) {
+                alert("Veuillez remplir tous les champs.");
+                return;
+            }
 
-    if (name.length > 40) {
-        alert("Le nom ne peut pas dépasser 40 caractères.");
-        return;
-    }
+            if (name.length > 40) {
+                alert("Le nom ne peut pas dépasser 40 caractères.");
+                return;
+            }
 
-    try {
-        console.log("1 - Début inscription");
+            try {
+                const cred = await auth.createUserWithEmailAndPassword(email, password);
+                const uid = cred.user.uid;
 
-        const cred = await auth.createUserWithEmailAndPassword(email, password);
-        const uid = cred.user.uid;
+                const db = firebase.firestore();
+                const batch = db.batch();
 
-        console.log("2 - Authentification créée :", uid);
+                batch.set(getUsersRef().doc(uid), {
+                    name: name,
+                    role: "joueur",
+                    notes: "",
+                    suspect: "",
+                    mission: "",
+                    clues: [],
+                    ts: firebase.firestore.FieldValue.serverTimestamp()
+                });
 
-        const db = firebase.firestore();
-        const batch = db.batch();
+                batch.set(getPublicRef('profiles').doc(uid), {
+                    name: name
+                });
 
-        batch.set(getUsersRef().doc(uid), {
-            name: name,
-            role: "joueur",
-            notes: "",
-            suspect: "",
-            mission: "",
-            clues: [],
-            ts: firebase.firestore.FieldValue.serverTimestamp()
+                await batch.commit();
+
+                showNotification(
+                    "Inscription réussie",
+                    "Bienvenue dans le réseau des agents.",
+                    "green"
+                );
+
+            } catch (err) {
+                console.error("Erreur inscription :", err.code, err.message);
+                alert("Erreur lors de l'inscription : " + err.message);
+            }
         });
 
-        batch.set(getPublicRef('profiles').doc(uid), {
-            name: name
+        // CONNEXION
+        document.getElementById('login-btn').addEventListener('click', async () => {
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+
+            if (!email || !password) {
+                alert("Veuillez remplir tous les champs.");
+                return;
+            }
+
+            const btn = document.getElementById('login-btn');
+            btn.disabled = true;
+            btn.textContent = "CONNEXION...";
+
+            try {
+                console.log("Tentative de connexion :", email);
+
+                const result = await auth.signInWithEmailAndPassword(email, password);
+
+                console.log("Connexion réussie :", result.user.uid);
+
+            } catch (err) {
+                console.error("Erreur connexion :", err.code, err.message);
+                alert("Erreur Firebase : " + err.code + "\n" + err.message);
+
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Connexion";
+            }
         });
 
-        console.log("3 - Envoi du batch");
-
-        await batch.commit();
-
-        console.log("4 - Documents Firestore créés");
-
-        showNotification(
-            "Inscription réussie",
-            "Bienvenue dans le réseau des agents.",
-            "green"
-        );
-
-    } catch (err) {
-        console.error("Erreur inscription :", err.code, err.message);
-        alert("Erreur lors de l'inscription : " + err.message);
-    }
-    
-document.getElementById('login-btn').addEventListener('click', async () => {
-    const email = document.getElementById('email').value.trim();
-    const password = document.getElementById('password').value;
-
-    if (!email || !password) {
-        alert("Veuillez remplir tous les champs.");
-        return;
-    }
-
-    const btn = document.getElementById('login-btn');
-    btn.disabled = true;
-    btn.textContent = "CONNEXION...";
-
-    try {
-        console.log("Tentative de connexion :", email);
-
-        const result = await auth.signInWithEmailAndPassword(email, password);
-
-        console.log("Connexion Firebase réussie :", result.user.uid);
-
-    } catch (err) {
-        console.error("ERREUR CONNEXION FIREBASE :", err.code, err.message);
-        alert("Erreur Firebase : " + err.code + "\n" + err.message);
-
-    } finally {
-        btn.disabled = false;
-        btn.textContent = "Connexion";
-    }
-});
+        // DÉCONNEXION
+        document.getElementById('logout-btn').addEventListener('click', logout);
 
         });
         document.getElementById('logout-btn').addEventListener('click', logout);
