@@ -1959,7 +1959,7 @@ function sendImageBroadcast() {
                         if (currentTab !== 'game') {
                             document.getElementById('dot-game').style.display = 'block';
                         }
-                        timestampToMillis(m.ts).;
+lastMsgTs = Math.max(lastMsgTs, timestampToMillis(m.ts));
                     }
                 });
 
