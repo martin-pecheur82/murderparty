@@ -4,9 +4,8 @@ service cloud.firestore {
   // =============================================================
   // MURDER PARTY — Règles de sécurité
   //
-  // Principe : l'UID de l'admin vit ICI (serveur), plus jamais
-  // dans le code client public. Le rôle écrit par le client est
-  // ignoré : c'est l'UID qui fait foi.
+  // Principe : l'UID de l'admin vit ICI (côté serveur). Le code
+  // client ne décide jamais qui est admin.
   // =============================================================
 
   function adminUid() {
@@ -25,15 +24,18 @@ service cloud.firestore {
     return request.auth.uid;
   }
 
-  // Chemin racine des données du jeu
-  // artifacts/murder-party-v2/…
-  //   ├── users/{uid}              → dossier PRIVÉ (notes, suspect, clues, mission)
+  // Arborescence :
+  // artifacts/murder-party-v2/
+  //   ├── users/{uid}              → dossier PRIVÉ (name, role, notes,
+  //   │                              suspect, mission, clues, ts, final_ts)
+  //   ├── users/{uid}/...(rien)    → aucune sous-collection
   //   └── public/data/
-  //        ├── profiles/{uid}      → PUBLIC entre joueurs (nom de code uniquement)
-  //        ├── messages/{msgId}    → messages privés (expéditeur / destinataire / admin)
+  //        ├── profiles/{uid}      → PUBLIC entre joueurs (nom de code)
+  //        ├── messages/{msgId}    → privés : expéditeur / destinataire / admin
   //        ├── alerts/{alertId}    → transmissions QG (lecture tous, écriture admin)
   //        ├── uploaded_files/{id} → fichiers QG (lecture tous, écriture admin)
-  //        └── game/{doc}          → settings, timer, status (lecture tous, écriture admin)
+  //        └── game/{doc}          → timer, status, settings (lecture tous,
+  //                                  écriture admin)
 
   match /databases/{database}/documents {
 
@@ -53,7 +55,7 @@ service cloud.firestore {
       allow create: if me() == userId
         && request.resource.data.role == 'joueur'
         && request.resource.data.keys().hasOnly(
-             ['name', 'role', 'notes', 'suspect', 'mission', 'clues', 'ts'])
+             ['name', 'role', 'notes', 'suspect', 'mission', 'clues', 'ts', 'final_ts'])
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 40
@@ -62,19 +64,21 @@ service cloud.firestore {
         && request.resource.data.suspect is string
         && request.resource.data.suspect.size() <= 100
         && request.resource.data.mission is string
-        && request.resource.data.mission.size() <= 10000;
+        && request.resource.data.mission.size() <= 10000
+        && (!('final_ts' in request.resource.data)
+            || request.resource.data.final_ts is number);
 
       // Mise à jour :
       //  - l'admin peut tout modifier (missions secrètes des agents)
       //  - un joueur peut modifier son dossier MAIS :
       //      · il ne peut PAS changer son rôle (anti auto-promotion)
-      //      · il ne peut pas toucher à sa mission (réservée au QG)
+      //      · il ne peut PAS toucher à sa mission (réservée au QG)
       allow update: if isAdmin()
         || (me() == userId
             && request.resource.data.role == resource.data.role
             && request.resource.data.mission == resource.data.mission
             && request.resource.data.keys().hasOnly(
-                 ['name', 'role', 'notes', 'suspect', 'mission', 'clues', 'ts']));
+                 ['name', 'role', 'notes', 'suspect', 'mission', 'clues', 'ts', 'final_ts']));
 
       // Suppression : admin ou soi-même
       allow delete: if isAdmin() || me() == userId;
