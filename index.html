@@ -2193,15 +2193,18 @@ document.getElementById('register-btn').addEventListener('click', async () => {
 
 
 try {
+    console.log("1 - Début inscription");
+
     const cred = await auth.createUserWithEmailAndPassword(email, password);
     const uid = cred.user.uid;
 
+    console.log("2 - Authentification créée :", uid);
+
     const db = firebase.firestore();
 
-    const privateUserRef = getUsersRef().doc(uid);
-    const publicProfileRef = getPublicRef('profiles').doc(uid);
+    const batch = db.batch();
 
-    const userData = {
+    batch.set(getUsersRef().doc(uid), {
         name: name,
         role: "joueur",
         notes: "",
@@ -2209,29 +2212,20 @@ try {
         mission: "",
         clues: [],
         ts: firebase.firestore.FieldValue.serverTimestamp()
-    };
+    });
 
-    const publicData = {
+    batch.set(getPublicRef('profiles').doc(uid), {
         name: name
-    };
+    });
 
-    // Création des deux documents en une seule opération atomique.
-    const batch = db.batch();
-
-    batch.set(privateUserRef, userData);
-    batch.set(publicProfileRef, publicData);
+    console.log("3 - Envoi du batch");
 
     await batch.commit();
 
-    showNotification(
-        "Inscription réussie",
-        "Bienvenue dans le réseau des agents.",
-        "green"
-    );
+    console.log("4 - Documents Firestore créés");
 
 } catch (err) {
-    console.error("Erreur inscription :", err);
-    alert("Erreur lors de l'inscription : " + err.message);
+    console.error("ERREUR DÉTAILLÉE :", err.code, err.message);
 }
 
 
