@@ -2166,95 +2166,75 @@ async function submitFinalReport() {
             }
         }
 
-
         // ====================== ÉVÉNEMENTS ======================
-
-        // INSCRIPTION
-        document.getElementById('register-btn').addEventListener('click', async () => {
-            const name = document.getElementById('reg-name').value.trim();
-            const email = document.getElementById('reg-email').value.trim();
-            const password = document.getElementById('reg-password').value;
-
-            if (!name || !email || !password) {
-                alert("Veuillez remplir tous les champs.");
-                return;
-            }
-
-            if (name.length > 40) {
-                alert("Le nom ne peut pas dépasser 40 caractères.");
-                return;
-            }
-
-            try {
-                const cred = await auth.createUserWithEmailAndPassword(email, password);
-                const uid = cred.user.uid;
-
-                const db = firebase.firestore();
-                const batch = db.batch();
-
-                batch.set(getUsersRef().doc(uid), {
-                    name: name,
-                    role: "joueur",
-                    notes: "",
-                    suspect: "",
-                    mission: "",
-                    clues: [],
-                    ts: firebase.firestore.FieldValue.serverTimestamp()
-                });
-
-                batch.set(getPublicRef('profiles').doc(uid), {
-                    name: name
-                });
-
-                await batch.commit();
-
-                showNotification(
-                    "Inscription réussie",
-                    "Bienvenue dans le réseau des agents.",
-                    "green"
-                );
-
-            } catch (err) {
-                console.error("Erreur inscription :", err.code, err.message);
-                alert("Erreur lors de l'inscription : " + err.message);
-            }
-        });
-
-        // CONNEXION
-        document.getElementById('login-btn').addEventListener('click', async () => {
+        document.getElementById('toggle-register').addEventListener('click', () => toggleAuthMode(true));
+        document.getElementById('toggle-login').addEventListener('click', () => toggleAuthMode(false));
+        document.getElementById('login-btn').addEventListener('click', () => {
             const email = document.getElementById('email').value.trim();
             const password = document.getElementById('password').value;
-
-            if (!email || !password) {
-                alert("Veuillez remplir tous les champs.");
-                return;
-            }
-
-            const btn = document.getElementById('login-btn');
-            btn.disabled = true;
-            btn.textContent = "CONNEXION...";
-
-            try {
-                console.log("Tentative de connexion :", email);
-
-                const result = await auth.signInWithEmailAndPassword(email, password);
-
-                console.log("Connexion réussie :", result.user.uid);
-
-            } catch (err) {
-                console.error("Erreur connexion :", err.code, err.message);
-                alert("Erreur Firebase : " + err.code + "\n" + err.message);
-
-            } finally {
-                btn.disabled = false;
-                btn.textContent = "Connexion";
-            }
+            if (!email || !password) return alert("Veuillez remplir tous les champs.");
+            auth.signInWithEmailAndPassword(email, password).catch(() => alert("Accès refusé. Vérifiez vos identifiants."));
         });
 
-        // DÉCONNEXION
-        document.getElementById('logout-btn').addEventListener('click', logout);
+document.getElementById('register-btn').addEventListener('click', async () => {
+    const name = document.getElementById('reg-name').value.trim();
+    const email = document.getElementById('reg-email').value.trim();
+    const password = document.getElementById('reg-password').value;
 
-        });
+    if (!name || !email || !password) {
+        alert("Veuillez remplir tous les champs.");
+        return;
+    }
+
+    if (name.length > 40) {
+        alert("Le nom ne peut pas dépasser 40 caractères.");
+        return;
+    }
+
+
+try {
+    const cred = await auth.createUserWithEmailAndPassword(email, password);
+    const uid = cred.user.uid;
+
+    const db = firebase.firestore();
+
+    const privateUserRef = getUsersRef().doc(uid);
+    const publicProfileRef = getPublicRef('profiles').doc(uid);
+
+    const userData = {
+        name: name,
+        role: "joueur",
+        notes: "",
+        suspect: "",
+        mission: "",
+        clues: [],
+        ts: firebase.firestore.FieldValue.serverTimestamp()
+    };
+
+    const publicData = {
+        name: name
+    };
+
+    // Création des deux documents en une seule opération atomique.
+    const batch = db.batch();
+
+    batch.set(privateUserRef, userData);
+    batch.set(publicProfileRef, publicData);
+
+    await batch.commit();
+
+    showNotification(
+        "Inscription réussie",
+        "Bienvenue dans le réseau des agents.",
+        "green"
+    );
+
+} catch (err) {
+    console.error("Erreur inscription :", err);
+    alert("Erreur lors de l'inscription : " + err.message);
+}
+
+
         document.getElementById('logout-btn').addEventListener('click', logout);
         document.getElementById('chat-msg').addEventListener('keydown', e => {
             if (e.key === 'Enter') sendChatMessage();
