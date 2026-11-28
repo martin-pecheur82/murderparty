@@ -1270,33 +1270,24 @@ function updateAvailableFilesList() {
         }
 
 function listenUploadedFiles() {
-
-    // Fichiers publics diffusés par le QG.
+    // Écouter les fichiers uploadés par l'admin (pour compatibilité)
     getPublicRef('uploaded_files').onSnapshot(snap => {
         const uploadedFiles = snap.docs.map(doc => doc.data());
         updateAllUploadedFiles(uploadedFiles);
-    }, err => {
-        console.error("Erreur fichiers publics :", err);
     });
 
-    // Les dossiers privés ne sont chargés que par le QG.
-    if (currentUser && currentUser.uid === ADMIN_UID) {
+    // Écouter les indices (images) de TOUS les joueurs (y compris l'admin)
+    getUsersRef().onSnapshot(snap => {
+        const allUsers = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        const allPlayerImages = [];
 
-        getUsersRef().onSnapshot(snap => {
-
-            const allUsers = snap.docs.map(doc => ({
-                id: doc.id,
-                ...doc.data()
-            }));
-
-            const allPlayerImages = [];
-
-            allUsers.forEach(user => {
-                (user.clues || []).forEach(clue => {
-
+        allUsers.forEach(user => {
+            if (user.clues) {
+                user.clues.forEach(clue => {
                     if (clue.isImage && clue.url) {
+                        // On garde le nom original (ex: "data-156")
                         allPlayerImages.push({
-                            name: clue.text,
+                            name: clue.text, // Nom original (ex: "data-156")
                             url: clue.url,
                             text: clue.text,
                             userId: user.id,
@@ -1304,25 +1295,17 @@ function listenUploadedFiles() {
                             isImage: true
                         });
                     }
-
                 });
-            });
-
-            getPublicRef('uploaded_files').get().then(snapFiles => {
-                const adminFiles = snapFiles.docs.map(d => d.data());
-
-                updateAllUploadedFiles([
-                    ...adminFiles,
-                    ...allPlayerImages
-                ]);
-            });
-
-        }, err => {
-            console.error("Erreur dossiers privés QG :", err);
+            }
         });
-    }
-}
 
+        // Fusionner avec les fichiers uploadés par l'admin
+        getPublicRef('uploaded_files').get().then(snap => {
+            const adminFiles = snap.docs.map(doc => doc.data());
+            updateAllUploadedFiles([...adminFiles, ...allPlayerImages]);
+        });
+    });
+}
         // ====================== LECTEUR QR CODE ======================
         async function startQRScanner() {
             if (isScanning) return;
@@ -1448,7 +1431,7 @@ function sendImageBroadcast() {
         name: fileName,
         url: imageUrl,
         text: imageText || fileName,
-        ts: firebase.firestore.FieldValue.serverTimestamp(),
+        ts: Date.now(),
         isImage: true
     }).then(() => {
         // Envoyer une alerte avec l'image
@@ -1456,7 +1439,7 @@ function sendImageBroadcast() {
             text: imageText || `Image partagée par le QG : ${fileName}`,
             imageUrl: imageUrl,
             name: fileName,
-            ts: firebase.firestore.FieldValue.serverTimestamp(),
+            ts: Date.now(),
             type: 'image'
         }).then(() => {
             document.getElementById('image-url-input').value = '';
@@ -1542,6 +1525,7 @@ function sendImageBroadcast() {
                         <span class="text-xs text-green-300 ${textClass}" ${textOnClick}>
                             ${clue.text}
                         </span>
+                        <button onclick="deleteClue(${index})" class="text-red-500 hover:text-red-300 text-xs ml-auto">✕</button>
                     </div>
                 `;
             }).join('');
@@ -1560,6 +1544,18 @@ function sendImageBroadcast() {
 
             shareClueBtn.disabled = !clueSelect.value || !messagingEnabled;
             updateShareClueToOptions();
+        }
+
+        function deleteClue(index) {
+            if (!currentUser || index < 0 || index >= userClues.length) return;
+            userClues.splice(index, 1);
+            getUsersRef().doc(currentUser.uid).update({ clues: userClues }).then(() => {
+                updateCluesUI();
+                showNotification("Indice supprimé", "L'indice a été retiré de votre dossier.", 'green');
+            }).catch(err => {
+                console.error("Erreur suppression indice :", err);
+                showNotification("Erreur", "Impossible de supprimer l'indice.", 'red');
+            });
         }
 
         function updateShareClueToOptions() {
@@ -1602,7 +1598,7 @@ function sendImageBroadcast() {
                     senderId: currentUser.uid,
                     senderName: profileData.name || "Agent",
                     target: targetUserId,
-                    ts: firebase.firestore.FieldValue.serverTimestamp(),
+                    ts: Date.now(),
                     type: 'image',
                     imageUrl: clue.url
                 }).then(() => {
@@ -1622,7 +1618,7 @@ function sendImageBroadcast() {
                     senderId: currentUser.uid,
                     senderName: profileData.name || "Agent",
                     target: targetUserId,
-                    ts: firebase.firestore.FieldValue.serverTimestamp(),
+                    ts: Date.now(),
                     type: 'clue'
                 }).then(() => {
                     const agentName = cachedUsers.find(u => u.id === targetUserId)?.name || "l'agent";
@@ -1658,9 +1654,7 @@ function sendImageBroadcast() {
                 const isAdminViewing =
                     isAdmin && (m.senderId === targetId || m.target === targetId);
                 return isBetweenMeAndTarget || isAdminViewing;
-            }).sort((a, b) =>
-    timestampToMillis(a.ts) - timestampToMillis(b.ts)
-);
+            }).sort((a, b) => a.ts - b.ts);
 
             if (filteredMessages.length === 0) {
                 chatWindow.innerHTML = '<p class="text-gray-500 text-xs italic text-center py-4">Aucun message avec cet interlocuteur.</p>';
@@ -1669,11 +1663,7 @@ function sendImageBroadcast() {
 
             filteredMessages.forEach(m => {
                 const isByMe = m.senderId === currentUser.uid;
-                const timeStr = new Date(timestampToMillis(m.ts))
-    .toLocaleTimeString('fr-FR', {
-        hour: '2-digit',
-        minute: '2-digit'
-    });
+                const timeStr = new Date(m.ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 
                 const div = document.createElement('div');
                 div.className = `p-3 rounded-lg ${isByMe ? 'chat-bubble-me' : 'chat-bubble-them'}`;
@@ -1742,7 +1732,7 @@ function sendImageBroadcast() {
                 senderId: currentUser.uid,
                 senderName: profileData.name || "Agent",
                 target: target,
-                ts: firebase.firestore.FieldValue.serverTimestamp(),
+                ts: Date.now(),
                 type: 'message'
             }).then(() => {
                 msgInput.value = '';
@@ -1852,7 +1842,7 @@ function sendImageBroadcast() {
                 chatSendBtn.classList.toggle('cursor-not-allowed', !messagingEnabled);
 
                 // Afficher l'onglet Admin si l'utilisateur est admin
-                if (currentUser.uid === ADMIN_UID) {
+                if (profileData.role === "admin") {
                     document.getElementById('nav-admin').classList.remove('hidden');
                 } else {
                     document.getElementById('nav-admin').classList.add('hidden');
@@ -1959,7 +1949,7 @@ function sendImageBroadcast() {
                         if (currentTab !== 'game') {
                             document.getElementById('dot-game').style.display = 'block';
                         }
-lastMsgTs = Math.max(lastMsgTs, timestampToMillis(m.ts));
+                        lastMsgTs = m.ts;
                     }
                 });
 
@@ -2032,21 +2022,6 @@ lastMsgTs = Math.max(lastMsgTs, timestampToMillis(m.ts));
         }
 
         // ====================== FONCTIONS D'ACTION ======================
-        
-function timestampToMillis(value) {
-    if (!value) return 0;
-
-    if (typeof value.toMillis === 'function') {
-        return value.toMillis();
-    }
-
-    if (typeof value === 'number') {
-        return value;
-    }
-
-    const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? 0 : date.getTime();
-}
         function saveInvestigation() {
             if (!currentUser) return;
             const notes = document.getElementById('notes-area').value;
@@ -2063,48 +2038,21 @@ function timestampToMillis(value) {
             });
         }
 
- 
-async function submitFinalReport() {
-    if (!currentUser || !profileData) return;
+        function submitFinalReport() {
+            if (!currentUser) return;
+            const notes = document.getElementById('final-notes-input').value;
+            const suspect = document.getElementById('final-suspect-input').value.toUpperCase();
+            getUsersRef().doc(currentUser.uid).update({
+                notes,
+                suspect,
+                final_ts: Date.now()
+            }).then(() => {
+                document.getElementById('report-form').classList.add('hidden');
+                document.getElementById('report-success').classList.remove('hidden');
+                playSound('alert');
+            });
+        }
 
-    if (profileData.final_ts) {
-        showNotification(
-            "Rapport déjà envoyé",
-            "Votre rapport final a déjà été enregistré.",
-            "red"
-        );
-        return;
-    }
-
-    const notes = document.getElementById('final-notes-input').value;
-    const suspect = document.getElementById('final-suspect-input').value.trim().toUpperCase();
-
-    if (notes.length > 20000 || suspect.length > 100) {
-        showNotification("Erreur", "Certains champs sont trop longs.", "red");
-        return;
-    }
-
-    try {
-        await getUsersRef().doc(currentUser.uid).update({
-            notes: notes,
-            suspect: suspect,
-            final_ts: firebase.firestore.FieldValue.serverTimestamp()
-        });
-
-        document.getElementById('report-form').classList.add('hidden');
-        document.getElementById('report-success').classList.remove('hidden');
-
-        playSound('alert');
-
-    } catch (err) {
-        console.error("Erreur rapport final :", err);
-        showNotification(
-            "Erreur",
-            "Impossible d'enregistrer votre rapport final.",
-            "red"
-        );
-    }
-}
         function setPhase(phase) {
             if (!currentUser || currentUser.uid !== ADMIN_UID) return;
             getPublicRef('game').doc('status').set({ phase: phase }, { merge: true });
@@ -2175,66 +2123,23 @@ async function submitFinalReport() {
             if (!email || !password) return alert("Veuillez remplir tous les champs.");
             auth.signInWithEmailAndPassword(email, password).catch(() => alert("Accès refusé. Vérifiez vos identifiants."));
         });
-
-document.getElementById('register-btn').addEventListener('click', async () => {
-    const name = document.getElementById('reg-name').value.trim();
-    const email = document.getElementById('reg-email').value.trim();
-    const password = document.getElementById('reg-password').value;
-
-    if (!name || !email || !password) {
-        alert("Veuillez remplir tous les champs.");
-        return;
-    }
-
-    if (name.length > 40) {
-        alert("Le nom ne peut pas dépasser 40 caractères.");
-        return;
-    }
-
-
-try {
-    const cred = await auth.createUserWithEmailAndPassword(email, password);
-    const uid = cred.user.uid;
-
-    const db = firebase.firestore();
-
-    const privateUserRef = getUsersRef().doc(uid);
-    const publicProfileRef = getPublicRef('profiles').doc(uid);
-
-    const userData = {
-        name: name,
-        role: "joueur",
-        notes: "",
-        suspect: "",
-        mission: "",
-        clues: [],
-        ts: firebase.firestore.FieldValue.serverTimestamp()
-    };
-
-    const publicData = {
-        name: name
-    };
-
-    // Création des deux documents en une seule opération atomique.
-    const batch = db.batch();
-
-    batch.set(privateUserRef, userData);
-    batch.set(publicProfileRef, publicData);
-
-    await batch.commit();
-
-    showNotification(
-        "Inscription réussie",
-        "Bienvenue dans le réseau des agents.",
-        "green"
-    );
-
-} catch (err) {
-    console.error("Erreur inscription :", err);
-    alert("Erreur lors de l'inscription : " + err.message);
-}
-
-
+        document.getElementById('register-btn').addEventListener('click', () => {
+            const name = document.getElementById('reg-name').value.trim();
+            const email = document.getElementById('reg-email').value.trim();
+            const password = document.getElementById('reg-password').value;
+            if (!name || !email || !password) return alert("Veuillez remplir tous les champs.");
+            auth.createUserWithEmailAndPassword(email, password).then(cred => {
+                getUsersRef().doc(cred.user.uid).set({
+                    name: name,
+                    role: cred.user.uid === ADMIN_UID ? "admin" : "joueur",
+                    notes: '',
+                    suspect: '',
+                    mission: '',
+                    clues: [],
+                    ts: Date.now()
+                });
+            }).catch(() => alert("Erreur lors de l'inscription."));
+        });
         document.getElementById('logout-btn').addEventListener('click', logout);
         document.getElementById('chat-msg').addEventListener('keydown', e => {
             if (e.key === 'Enter') sendChatMessage();
