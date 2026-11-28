@@ -2224,9 +2224,38 @@ document.getElementById('register-btn').addEventListener('click', async () => {
         console.error("Erreur inscription :", err.code, err.message);
         alert("Erreur lors de l'inscription : " + err.message);
     }
+    
+document.getElementById('login-btn').addEventListener('click', async () => {
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+
+    if (!email || !password) {
+        alert("Veuillez remplir tous les champs.");
+        return;
+    }
+
+    const btn = document.getElementById('login-btn');
+    btn.disabled = true;
+    btn.textContent = "CONNEXION...";
+
+    try {
+        console.log("Tentative de connexion :", email);
+
+        const result = await auth.signInWithEmailAndPassword(email, password);
+
+        console.log("Connexion Firebase réussie :", result.user.uid);
+
+    } catch (err) {
+        console.error("ERREUR CONNEXION FIREBASE :", err.code, err.message);
+        alert("Erreur Firebase : " + err.code + "\n" + err.message);
+
+    } finally {
+        btn.disabled = false;
+        btn.textContent = "Connexion";
+    }
 });
 
-
+        });
         document.getElementById('logout-btn').addEventListener('click', logout);
         document.getElementById('chat-msg').addEventListener('keydown', e => {
             if (e.key === 'Enter') sendChatMessage();
