@@ -2191,37 +2191,49 @@ document.getElementById('register-btn').addEventListener('click', async () => {
         return;
     }
 
-    try {
-        const cred = await auth.createUserWithEmailAndPassword(email, password);
-        const uid = cred.user.uid;
 
-        // Création du dossier privé.
-        await getUsersRef().doc(uid).set({
-            name: name,
-            role: "joueur",
-            notes: "",
-            suspect: "",
-            mission: "",
-            clues: [],
-            ts: firebase.firestore.FieldValue.serverTimestamp()
-        });
+try {
+    const cred = await auth.createUserWithEmailAndPassword(email, password);
+    const uid = cred.user.uid;
 
-        // Création du profil public après le dossier privé.
-        await getPublicRef('profiles').doc(uid).set({
-            name: name
-        });
+    const db = firebase.firestore();
 
-        showNotification(
-            "Inscription réussie",
-            "Bienvenue dans le réseau des agents.",
-            "green"
-        );
+    const privateUserRef = getUsersRef().doc(uid);
+    const publicProfileRef = getPublicRef('profiles').doc(uid);
 
-    } catch (err) {
-        console.error("Erreur inscription :", err);
-        alert("Erreur lors de l'inscription : " + err.message);
-    }
-});
+    const userData = {
+        name: name,
+        role: "joueur",
+        notes: "",
+        suspect: "",
+        mission: "",
+        clues: [],
+        ts: firebase.firestore.FieldValue.serverTimestamp()
+    };
+
+    const publicData = {
+        name: name
+    };
+
+    // Création des deux documents en une seule opération atomique.
+    const batch = db.batch();
+
+    batch.set(privateUserRef, userData);
+    batch.set(publicProfileRef, publicData);
+
+    await batch.commit();
+
+    showNotification(
+        "Inscription réussie",
+        "Bienvenue dans le réseau des agents.",
+        "green"
+    );
+
+} catch (err) {
+    console.error("Erreur inscription :", err);
+    alert("Erreur lors de l'inscription : " + err.message);
+}
+
 
         document.getElementById('logout-btn').addEventListener('click', logout);
         document.getElementById('chat-msg').addEventListener('keydown', e => {
