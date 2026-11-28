@@ -1,156 +1,362 @@
+
 rules_version = '2';
+
 service cloud.firestore {
 
-  // =============================================================
-  // MURDER PARTY — Règles de sécurité
+  // ============================================================
+  // MURDER PARTY V2
+  // SECURITE FIRESTORE
   //
-  // Principe : l'UID de l'admin vit ICI (côté serveur). Le code
-  // client ne décide jamais qui est admin.
-  // =============================================================
+  // ADMINISTRATEUR UNIQUE
+  // Les permissions admin dépendent exclusivement de l'UID.
+  // ============================================================
 
   function adminUid() {
-    return 'GPnZKhCeA1ZaDUzoi2BeLO9MZf42'; // ← votre UID admin
+    return 'GPnZKhCeA1ZaDUzoi2BeLO9MZf42';
   }
 
   function signedIn() {
     return request.auth != null;
   }
 
-  function isAdmin() {
-    return signedIn() && request.auth.uid == adminUid();
-  }
-
   function me() {
     return request.auth.uid;
   }
 
-  // Arborescence :
-  // artifacts/murder-party-v2/
-  //   ├── users/{uid}              → dossier PRIVÉ (name, role, notes,
-  //   │                              suspect, mission, clues, ts, final_ts)
-  //   ├── users/{uid}/...(rien)    → aucune sous-collection
-  //   └── public/data/
-  //        ├── profiles/{uid}      → PUBLIC entre joueurs (nom de code)
-  //        ├── messages/{msgId}    → privés : expéditeur / destinataire / admin
-  //        ├── alerts/{alertId}    → transmissions QG (lecture tous, écriture admin)
-  //        ├── uploaded_files/{id} → fichiers QG (lecture tous, écriture admin)
-  //        └── game/{doc}          → timer, status, settings (lecture tous,
-  //                                  écriture admin)
+  function isAdmin() {
+    return signedIn() && me() == adminUid();
+  }
+
+  // ============================================================
+  // CHEMINS
+  // ============================================================
+
+  function userPath(uid) {
+    return /databases/$(database)/documents/artifacts/murder-party-v2/users/$(uid);
+  }
+
+  function profilePath(uid) {
+    return /databases/$(database)/documents/artifacts/murder-party-v2/public/data/profiles/$(uid);
+  }
+
+  function userExists(uid) {
+    return exists(userPath(uid));
+  }
+
+  function profileExists(uid) {
+    return exists(profilePath(uid));
+  }
+
+  // ============================================================
+  // VALIDATION
+  // ============================================================
+
+  function validName(name) {
+    return name is string
+      && name.size() > 0
+      && name.size() <= 40;
+  }
+
+  function validNotes(notes) {
+    return notes is string
+      && notes.size() <= 20000;
+  }
+
+  function validSuspect(suspect) {
+    return suspect is string
+      && suspect.size() <= 100;
+  }
+
+  function validMessageText(message) {
+    return message is string
+      && message.size() > 0
+      && message.size() <= 2000;
+  }
+
+  function validImageUrl(url) {
+    return url is string
+      && url.size() <= 2000
+      && url.matches('^https://[^"\\x27<>\\\\ ]{1,2000}$');
+  }
+
+  // ============================================================
+  // SECURITE PAR DEFAUT
+  // ============================================================
 
   match /databases/{database}/documents {
 
-    // ---------- SÉCURITÉ PAR DÉFAUT : tout est interdit ----------
     match /{document=**} {
       allow read, write: if false;
     }
 
-    // ---------- DOSSIERS PRIVÉS DES AGENTS ----------
+    // ==========================================================
+    // DOSSIERS PRIVES DES JOUEURS
+    // artifacts/murder-party-v2/users/{uid}
+    // ==========================================================
+
     match /artifacts/murder-party-v2/users/{userId} {
 
-      // Lecture : son propre dossier, ou l'admin (tableau "Réseau d'Agents")
-      allow get, list: if signedIn() && (me() == userId || isAdmin());
+      // Lecture :
+      // - le joueur lit son propre dossier
+      // - l'administrateur lit tous les dossiers
 
-      // Inscription : chacun crée SON document, rôle FORCÉ à "joueur".
-      // Impossible de s'auto-promouvoir admin à la création.
-      allow create: if me() == userId
-        && request.resource.data.role == 'joueur'
-        && request.resource.data.keys().hasOnly(
-             ['name', 'role', 'notes', 'suspect', 'mission', 'clues', 'ts', 'final_ts'])
-        && request.resource.data.name is string
-        && request.resource.data.name.size() > 0
-        && request.resource.data.name.size() <= 40
-        && request.resource.data.notes is string
-        && request.resource.data.notes.size() <= 20000
-        && request.resource.data.suspect is string
-        && request.resource.data.suspect.size() <= 100
-        && request.resource.data.mission is string
-        && request.resource.data.mission.size() <= 10000
-        && (!('final_ts' in request.resource.data)
-            || request.resource.data.final_ts is number);
+      allow get, list: if signedIn()
+        && (me() == userId || isAdmin());
 
-      // Mise à jour :
-      //  - l'admin peut tout modifier (missions secrètes des agents)
-      //  - un joueur peut modifier son dossier MAIS :
-      //      · il ne peut PAS changer son rôle (anti auto-promotion)
-      //      · il ne peut PAS toucher à sa mission (réservée au QG)
-      allow update: if isAdmin()
-        || (me() == userId
-            && request.resource.data.role == resource.data.role
-            && request.resource.data.mission == resource.data.mission
-            && request.resource.data.keys().hasOnly(
-                 ['name', 'role', 'notes', 'suspect', 'mission', 'clues', 'ts', 'final_ts']));
-
-      // Suppression : admin ou soi-même
-      allow delete: if isAdmin() || me() == userId;
-    }
-
-    // ---------- PROFILS PUBLICS (noms de code uniquement) ----------
-    // Ce que les autres agents voient : juste le nom. Rien d'autre.
-    match /artifacts/murder-party-v2/public/data/profiles/{userId} {
-      allow read: if signedIn();
-
-      allow create, update: if signedIn() && me() == userId
-        && request.resource.data.keys().hasOnly(['name'])
-        && request.resource.data.name is string
-        && request.resource.data.name.size() > 0
-        && request.resource.data.name.size() <= 40;
-
-      allow delete: if isAdmin() || me() == userId;
-    }
-
-    // ---------- MESSAGES PRIVÉS ----------
-    // Chacun peut chatter avec tout le monde (admin compris) :
-    // un message n'est lisible QUE par son expéditeur, son
-    // destinataire, ou l'admin (vue QG). Jamais par un tiers.
-    match /artifacts/murder-party-v2/public/data/messages/{msgId} {
-
-      allow get, list: if signedIn() &&
-        (resource.data.senderId == me()
-         || resource.data.target == me()
-         || isAdmin());
+      // --------------------------------------------------------
+      // INSCRIPTION
+      // --------------------------------------------------------
 
       allow create: if signedIn()
-        && request.resource.data.senderId == me()               // pas d'usurpation d'identité
-        && request.resource.data.keys().hasOnly(
-             ['text', 'senderId', 'senderName', 'target', 'ts', 'type', 'imageUrl'])
-        && request.resource.data.text is string
-        && request.resource.data.text.size() > 0
-        && request.resource.data.text.size() <= 2000
-        && request.resource.data.senderName is string
-        && request.resource.data.senderName.size() <= 40
+        && me() == userId
+
+        // Le rôle est obligatoirement joueur.
+        && request.resource.data.role == 'joueur'
+
+        // Champs autorisés.
+        && request.resource.data.keys().hasOnly([
+          'name',
+          'role',
+          'notes',
+          'suspect',
+          'mission',
+          'clues',
+          'ts'
+        ])
+
+        // Champs obligatoires.
+        && request.resource.data.keys().hasAll([
+          'name',
+          'role',
+          'notes',
+          'suspect',
+          'mission',
+          'clues',
+          'ts'
+        ])
+
+        // Validation des données.
+        && validName(request.resource.data.name)
+        && validNotes(request.resource.data.notes)
+        && validSuspect(request.resource.data.suspect)
+
+        // Le joueur ne peut pas choisir sa mission.
+        && request.resource.data.mission == ''
+
+        // Aucun indice attribué à l'inscription.
+        && request.resource.data.clues is list
+        && request.resource.data.clues.size() == 0
+
+        // Timestamp généré par le serveur.
+        && request.resource.data.ts == request.time;
+
+      // --------------------------------------------------------
+      // MODIFICATION
+      // --------------------------------------------------------
+
+      allow update: if isAdmin()
+
+        // Un joueur ne peut modifier que certains champs.
+        || (
+          signedIn()
+          && me() == userId
+
+          // Liste blanche des champs modifiables.
+          && request.resource.data.diff(resource.data)
+               .affectedKeys()
+               .hasOnly([
+                 'name',
+                 'notes',
+                 'suspect'
+               ])
+
+          // Validation des valeurs.
+          && validName(request.resource.data.name)
+          && validNotes(request.resource.data.notes)
+          && validSuspect(request.resource.data.suspect)
+        );
+
+      // --------------------------------------------------------
+      // SUPPRESSION
+      // --------------------------------------------------------
+
+      // Seul l'administrateur peut supprimer un dossier.
+      allow delete: if isAdmin();
+    }
+
+    // ==========================================================
+    // PROFILS PUBLICS
+    // artifacts/murder-party-v2/public/data/profiles/{uid}
+    // ==========================================================
+
+    match /artifacts/murder-party-v2/public/data/profiles/{userId} {
+
+      // Tous les joueurs authentifiés peuvent lire les profils.
+      allow get, list: if signedIn();
+
+      // Création du profil par son propriétaire.
+      allow create: if signedIn()
+        && me() == userId
+        && userExists(userId)
+        && request.resource.data.keys().hasOnly(['name'])
+        && request.resource.data.keys().hasAll(['name'])
+        && validName(request.resource.data.name);
+
+      // Seul l'administrateur peut modifier un profil existant.
+      allow update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['name'])
+        && request.resource.data.keys().hasAll(['name'])
+        && validName(request.resource.data.name);
+
+      // Seul l'administrateur peut supprimer un profil.
+      allow delete: if isAdmin();
+    }
+
+    // ==========================================================
+    // MESSAGES PRIVES
+    // artifacts/murder-party-v2/public/data/messages/{msgId}
+    // ==========================================================
+
+    match /artifacts/murder-party-v2/public/data/messages/{msgId} {
+
+      // --------------------------------------------------------
+      // LECTURE
+      // --------------------------------------------------------
+
+      allow get, list: if signedIn()
+        && (
+          resource.data.senderId == me()
+          || resource.data.target == me()
+          || isAdmin()
+        );
+
+      // --------------------------------------------------------
+      // CREATION
+      // --------------------------------------------------------
+
+      allow create: if signedIn()
+
+        // L'expéditeur doit être l'utilisateur connecté.
+        && request.resource.data.senderId == me()
+
+        // Le compte expéditeur doit exister.
+        && userExists(me())
+
+        // Le destinataire doit être un utilisateur existant.
         && request.resource.data.target is string
+        && request.resource.data.target.size() > 0
         && request.resource.data.target.size() <= 128
-        && request.resource.data.target != ''
-        && request.resource.data.type in ['message', 'clue', 'image']
-        && ((request.resource.data.type == 'image'
-             && request.resource.data.imageUrl is string
-             && request.resource.data.imageUrl.matches('^https://[^"\'<>\\\\ ]{1,2000}$'))
-            || (request.resource.data.type != 'image'
-                && (!('imageUrl' in request.resource.data)
-                    || request.resource.data.imageUrl == null)));
+        && userExists(request.resource.data.target)
 
-      // Modification/suppression : son propre message, ou l'admin
-      allow update, delete: if isAdmin() || resource.data.senderId == me();
+        // Champs autorisés.
+        && request.resource.data.keys().hasOnly([
+          'text',
+          'senderId',
+          'senderName',
+          'target',
+          'ts',
+          'type',
+          'imageUrl'
+        ])
+
+        // Champs obligatoires.
+        && request.resource.data.keys().hasAll([
+          'text',
+          'senderId',
+          'senderName',
+          'target',
+          'ts',
+          'type'
+        ])
+
+        // Validation du message.
+        && validMessageText(request.resource.data.text)
+
+        // Le nom affiché doit correspondre au profil public.
+        && profileExists(me())
+        && request.resource.data.senderName
+             == get(profilePath(me())).data.name
+
+        // Types autorisés.
+        && request.resource.data.type in [
+          'message',
+          'clue',
+          'image'
+        ]
+
+        // Un joueur ne peut pas créer un indice officiel.
+        && (
+          request.resource.data.type != 'clue'
+          || isAdmin()
+        )
+
+        // Validation de l'image.
+        && (
+          (
+            request.resource.data.type == 'image'
+            && 'imageUrl' in request.resource.data
+            && validImageUrl(request.resource.data.imageUrl)
+          )
+          ||
+          (
+            request.resource.data.type != 'image'
+            && (
+              !('imageUrl' in request.resource.data)
+              || request.resource.data.imageUrl == null
+            )
+          )
+        )
+
+        // Timestamp serveur obligatoire.
+        && request.resource.data.ts == request.time;
+
+      // --------------------------------------------------------
+      // MODIFICATION / SUPPRESSION
+      // --------------------------------------------------------
+
+      // Les messages sont immuables pour les joueurs.
+      // Seul l'administrateur peut les modifier ou supprimer.
+
+      allow update, delete: if isAdmin();
     }
 
-    // ---------- TRANSMISSIONS QG (alertes) ----------
+    // ==========================================================
+    // ALERTES DU QG
+    // artifacts/murder-party-v2/public/data/alerts/{alertId}
+    // ==========================================================
+
     match /artifacts/murder-party-v2/public/data/alerts/{alertId} {
-      allow read: if signedIn();
+
+      allow get, list: if signedIn();
+
       allow create, update, delete: if isAdmin();
     }
 
-    // ---------- FICHIERS DIFFUSÉS PAR LE QG ----------
+    // ==========================================================
+    // FICHIERS DU QG
+    // artifacts/murder-party-v2/public/data/uploaded_files/{fileId}
+    // ==========================================================
+
     match /artifacts/murder-party-v2/public/data/uploaded_files/{fileId} {
-      allow read: if signedIn();
+
+      allow get, list: if signedIn();
+
       allow create, update, delete: if isAdmin();
     }
 
-    // ---------- ÉTAT DU JEU (settings / timer / status) ----------
-    // Personne d'autre que l'admin ne peut verrouiller, lancer la
-    // révélation, arrêter le timer ou activer la fuite de données.
+    // ==========================================================
+    // ETAT DU JEU
+    // artifacts/murder-party-v2/public/data/game/{docId}
+    // ==========================================================
+
     match /artifacts/murder-party-v2/public/data/game/{docId} {
-      allow read: if signedIn();
+
+      // Timer, statut, paramètres et révélations.
+      allow get, list: if signedIn();
+
+      // Le QG est le seul à pouvoir modifier le jeu.
       allow create, update, delete: if isAdmin();
     }
+
   }
 }
