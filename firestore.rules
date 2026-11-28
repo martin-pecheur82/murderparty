@@ -1,0 +1,80 @@
+rules_version = '2';
+service cloud.firestore {
+
+  // ---- Helpers ----
+  function isAdmin() {
+    return request.auth != null &&
+      get(/databases/$(database)/documents/artifacts/murder-party-v2/users/$(request.auth.uid)).data.role == 'admin';
+  }
+  function signedIn() { return request.auth != null; }
+  function me() { return request.auth.uid; }
+
+  match /databases/{database}/documents {
+
+    // Deny-all par défaut
+    match /{document=**} { allow read, write: if false; }
+
+    // ---------- PROFILS PRIVÉS (users) ----------
+    // Contient : notes, suspect, clues, mission (SECRETS). Lecture : soi-même ou admin.
+    match /artifacts/murder-party-v2/users/{userId} {
+      allow get, list: if signedIn() && (me() == userId || isAdmin());
+
+      // Inscription : rôle figé côté serveur. Le seul admin légitime
+      // est identifié par son UID dans LES RÈGLES, pas dans le code public.
+      allow create: if me() == userId
+        && request.resource.data.role == 'joueur'
+        && request.resource.data.keys().hasOnly(['name','role','notes','suspect','mission','clues','ts'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 40;
+
+      // Un joueur peut modifier son doc SAUF le rôle.
+      // L'admin peut tout modifier (missions des agents).
+      allow update: if isAdmin()
+        || (me() == userId
+            && request.resource.data.role == resource.data.role
+            && request.resource.data.keys().hasOnly(['name','role','notes','suspect','mission','clues','ts']));
+
+      allow delete: if isAdmin() || me() == userId;
+    }
+
+    // ---------- PROFILS PUBLICS (names only) ----------
+    // Nouvelle collection : le seul endroit où les joueurs voient les autres.
+    match /artifacts/murder-party-v2/public/data/profiles/{userId} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && me() == userId
+        && request.resource.data.keys().hasOnly(['name']);
+      allow delete: if isAdmin() || me() == userId;
+    }
+
+    // ---------- MESSAGES PRIVÉS ----------
+    match /artifacts/murder-party-v2/public/data/messages/{msgId} {
+      allow read: if signedIn() &&
+        (resource.data.senderId == me() || resource.data.target == me() || isAdmin());
+      allow create: if signedIn()
+        && request.resource.data.senderId == me()
+        && request.resource.data.keys().hasOnly(['text','senderId','senderName','target','ts','type','imageUrl'])
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 2000
+        && request.resource.data.type in ['message','clue','image'];
+      allow update, delete: if isAdmin() || resource.data.senderId == me();
+    }
+
+    // ---------- ALERTES QG ----------
+    match /artifacts/murder-party-v2/public/data/alerts/{alertId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();   // diffusion réservée au QG
+    }
+
+    // ---------- FICHIERS UPLOADÉS ----------
+    match /artifacts/murder-party-v2/public/data/uploaded_files/{fileId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // ---------- ÉTAT DU JEU (settings, timer, status) ----------
+    match /artifacts/murder-party-v2/public/data/game/{docId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();   // personne ne peut lock/unlock le jeu à votre place
+    }
+  }
+}
