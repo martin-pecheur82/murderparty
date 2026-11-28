@@ -4,10 +4,12 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // =========================================================
-    // MURDER PARTY V2 - SECURITE
-    // =========================================================
+    // ==========================================================
+    // MURDER PARTY V2
+    // REGLES FIRESTORE
+    // ==========================================================
 
+    // ADMINISTRATEUR UNIQUE
     function adminUid() {
       return 'GPnZKhCeA1ZaDUzoi2BeLO9MZf42';
     }
@@ -16,13 +18,17 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isAdmin() {
-      return signedIn() && request.auth.uid == adminUid();
-    }
-
     function me() {
       return request.auth.uid;
     }
+
+    function isAdmin() {
+      return signedIn() && me() == adminUid();
+    }
+
+    // ==========================================================
+    // CHEMINS
+    // ==========================================================
 
     function userPath(uid) {
       return /databases/$(database)/documents/artifacts/murder-party-v2/users/$(uid);
@@ -40,9 +46,9 @@ service cloud.firestore {
       return exists(profilePath(uid));
     }
 
-    // =========================================================
-    // VALIDATION DES DONNEES
-    // =========================================================
+    // ==========================================================
+    // VALIDATIONS
+    // ==========================================================
 
     function validName(value) {
       return value is string
@@ -69,70 +75,94 @@ service cloud.firestore {
     function validImageUrl(value) {
       return value is string
         && value.size() <= 2000
-        && value.matches('^https://[^"<>\\\\ ]{1,2000}$');
+        && value.matches('^https://[^"<> ]{1,2000}$');
     }
 
-    // =========================================================
+    // ==========================================================
     // REFUS PAR DEFAUT
-    // =========================================================
+    // ==========================================================
 
     match /{document=**} {
       allow read, write: if false;
     }
 
-    // =========================================================
+    // ==========================================================
     // DOSSIERS PRIVES DES JOUEURS
-    // =========================================================
+    // users/{uid}
+    // ==========================================================
 
     match /artifacts/murder-party-v2/users/{userId} {
+
+      // Le joueur consulte son dossier.
+      // Le QG consulte tous les dossiers.
 
       allow get, list: if signedIn()
         && (me() == userId || isAdmin());
 
+      // --------------------------------------------------------
       // INSCRIPTION
+      // --------------------------------------------------------
+
       allow create: if signedIn()
         && me() == userId
 
         && request.resource.data.keys().hasOnly([
-          'name', 'role', 'notes', 'suspect',
-          'mission', 'clues', 'ts'
+          'name',
+          'role',
+          'notes',
+          'suspect',
+          'mission',
+          'clues',
+          'ts'
         ])
 
         && request.resource.data.keys().hasAll([
-          'name', 'role', 'notes', 'suspect',
-          'mission', 'clues', 'ts'
+          'name',
+          'role',
+          'notes',
+          'suspect',
+          'mission',
+          'clues',
+          'ts'
         ])
 
         && request.resource.data.role == 'joueur'
+
         && validName(request.resource.data.name)
         && validNotes(request.resource.data.notes)
         && validSuspect(request.resource.data.suspect)
 
-        // Mission attribuée exclusivement par le QG.
+        // Mission attribuée par le QG.
         && request.resource.data.mission == ''
 
-        // Aucun indice à l'inscription.
+        // Démarrage sans indice.
         && request.resource.data.clues is list
         && request.resource.data.clues.size() == 0
 
+        // Horodatage serveur.
         && request.resource.data.ts == request.time;
 
+      // --------------------------------------------------------
       // MODIFICATION
+      // --------------------------------------------------------
+
       allow update: if isAdmin()
 
         || (
           signedIn()
           && me() == userId
 
-          // Un dossier déjà finalisé est verrouillé.
+          // Un dossier finalisé ne peut plus être modifié.
           && !('final_ts' in resource.data)
 
+          // Champs accessibles au joueur.
           && request.resource.data.diff(resource.data)
             .affectedKeys()
             .hasOnly([
               'name',
               'notes',
               'suspect',
+              'clues',
               'final_ts'
             ])
 
@@ -140,11 +170,40 @@ service cloud.firestore {
           && validNotes(request.resource.data.notes)
           && validSuspect(request.resource.data.suspect)
 
-          // Soumission finale autorisée une seule fois.
+          // ----------------------------------------------------
+          // INDICES QR
+          // ----------------------------------------------------
+
+          // Le joueur peut ajouter des indices.
+          // Les indices précédents doivent rester présents.
+          // Limite de 100 indices par dossier.
+
+          && (
+            !request.resource.data.diff(resource.data)
+              .affectedKeys().hasAny(['clues'])
+
+            || (
+              resource.data.clues is list
+              && request.resource.data.clues is list
+
+              && request.resource.data.clues.size()
+                >= resource.data.clues.size()
+
+              && request.resource.data.clues.size() <= 100
+
+              && request.resource.data.clues
+                .hasAll(resource.data.clues)
+            )
+          )
+
+          // ----------------------------------------------------
+          // RAPPORT FINAL
+          // ----------------------------------------------------
+
           && (
             !('final_ts' in request.resource.data)
-            ||
-            (
+
+            || (
               !('final_ts' in resource.data)
               && request.resource.data.final_ts == request.time
             )
@@ -155,35 +214,49 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // =========================================================
+    // ==========================================================
     // PROFILS PUBLICS
-    // =========================================================
+    // profiles/{uid}
+    // ==========================================================
 
     match /artifacts/murder-party-v2/public/data/profiles/{userId} {
 
+      // Les joueurs authentifiés voient les noms de code.
       allow get, list: if signedIn();
 
+      // Création du profil.
       allow create: if signedIn()
         && me() == userId
         && userExists(userId)
+
         && request.resource.data.keys().hasOnly(['name'])
         && request.resource.data.keys().hasAll(['name'])
         && validName(request.resource.data.name);
 
-      allow update: if isAdmin()
+      // Le joueur peut actualiser son nom de code.
+      // Le QG peut également le modifier.
+      allow update: if signedIn()
+        && (me() == userId || isAdmin())
+
         && request.resource.data.keys().hasOnly(['name'])
+        && request.resource.data.keys().hasAll(['name'])
         && validName(request.resource.data.name);
 
       allow delete: if isAdmin();
     }
 
-    // =========================================================
+    // ==========================================================
     // MESSAGERIE PRIVEE
-    // =========================================================
+    // messages/{msgId}
+    // ==========================================================
 
     match /artifacts/murder-party-v2/public/data/messages/{msgId} {
 
-      // Expéditeur, destinataire ou administrateur.
+      // Lecture :
+      // - expéditeur
+      // - destinataire
+      // - administrateur
+
       allow get, list: if signedIn()
         && (
           resource.data.senderId == me()
@@ -191,7 +264,10 @@ service cloud.firestore {
           || isAdmin()
         );
 
-      // CREATION
+      // --------------------------------------------------------
+      // CREATION DES MESSAGES
+      // --------------------------------------------------------
+
       allow create: if signedIn()
 
         && request.resource.data.keys().hasOnly([
@@ -213,17 +289,14 @@ service cloud.firestore {
           'type'
         ])
 
-        // Pas d'usurpation d'identité.
+        // Identité de l'expéditeur.
         && request.resource.data.senderId == me()
 
-        // Expéditeur joueur ou QG.
+        // Joueur ou administrateur.
         && (
-          (
-            isAdmin()
-            && request.resource.data.senderName == 'QG'
-          )
-          ||
-          (
+          isAdmin()
+
+          || (
             userExists(me())
             && profileExists(me())
             && request.resource.data.senderName
@@ -231,7 +304,10 @@ service cloud.firestore {
           )
         )
 
-        // Destinataire existant ou administrateur.
+        && request.resource.data.senderName is string
+        && request.resource.data.senderName.size() <= 40
+
+        // Destinataire existant.
         && request.resource.data.target is string
         && request.resource.data.target.size() > 0
         && request.resource.data.target.size() <= 128
@@ -241,25 +317,25 @@ service cloud.firestore {
           || userExists(request.resource.data.target)
         )
 
+        // Contenu du message.
         && validMessage(request.resource.data.text)
 
+        // Les trois fonctionnalités sont conservées.
         && request.resource.data.type in [
           'message',
           'clue',
           'image'
         ]
 
-        // Un indice partagé est un message.
-        // Il ne modifie pas le dossier officiel du joueur.
-
+        // Validation des images.
         && (
           (
             request.resource.data.type == 'image'
             && 'imageUrl' in request.resource.data
             && validImageUrl(request.resource.data.imageUrl)
           )
-          ||
-          (
+
+          || (
             request.resource.data.type != 'image'
             && (
               !('imageUrl' in request.resource.data)
@@ -268,17 +344,19 @@ service cloud.firestore {
           )
         )
 
-        // Horodatage Firebase serveur.
+        // Horodatage serveur.
         && request.resource.data.ts == request.time;
 
-      // Messages immuables pour les joueurs.
-      // Le QG peut modérer et supprimer.
+      // Messages modifiables et supprimables par le QG.
+      // Les joueurs ne peuvent pas falsifier les messages envoyés.
+
       allow update, delete: if isAdmin();
     }
 
-    // =========================================================
-    // ALERTES QG
-    // =========================================================
+    // ==========================================================
+    // ALERTES DU QG
+    // alerts/{alertId}
+    // ==========================================================
 
     match /artifacts/murder-party-v2/public/data/alerts/{alertId} {
 
@@ -287,9 +365,10 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
-    // =========================================================
-    // FICHIERS QG
-    // =========================================================
+    // ==========================================================
+    // FICHIERS DU QG
+    // uploaded_files/{fileId}
+    // ==========================================================
 
     match /artifacts/murder-party-v2/public/data/uploaded_files/{fileId} {
 
@@ -298,9 +377,10 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
-    // =========================================================
+    // ==========================================================
     // ETAT DU JEU
-    // =========================================================
+    // game/{docId}
+    // ==========================================================
 
     match /artifacts/murder-party-v2/public/data/game/{docId} {
 
@@ -308,5 +388,6 @@ service cloud.firestore {
 
       allow create, update, delete: if isAdmin();
     }
+
   }
 }
