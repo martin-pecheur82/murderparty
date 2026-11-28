@@ -2167,14 +2167,6 @@ async function submitFinalReport() {
         }
 
         // ====================== ÉVÉNEMENTS ======================
-        document.getElementById('toggle-register').addEventListener('click', () => toggleAuthMode(true));
-        document.getElementById('toggle-login').addEventListener('click', () => toggleAuthMode(false));
-        document.getElementById('login-btn').addEventListener('click', () => {
-            const email = document.getElementById('email').value.trim();
-            const password = document.getElementById('password').value;
-            if (!email || !password) return alert("Veuillez remplir tous les champs.");
-            auth.signInWithEmailAndPassword(email, password).catch(() => alert("Accès refusé. Vérifiez vos identifiants."));
-        });
 
 document.getElementById('register-btn').addEventListener('click', async () => {
     const name = document.getElementById('reg-name').value.trim();
@@ -2191,42 +2183,48 @@ document.getElementById('register-btn').addEventListener('click', async () => {
         return;
     }
 
+    try {
+        console.log("1 - Début inscription");
 
-try {
-    console.log("1 - Début inscription");
+        const cred = await auth.createUserWithEmailAndPassword(email, password);
+        const uid = cred.user.uid;
 
-    const cred = await auth.createUserWithEmailAndPassword(email, password);
-    const uid = cred.user.uid;
+        console.log("2 - Authentification créée :", uid);
 
-    console.log("2 - Authentification créée :", uid);
+        const db = firebase.firestore();
+        const batch = db.batch();
 
-    const db = firebase.firestore();
+        batch.set(getUsersRef().doc(uid), {
+            name: name,
+            role: "joueur",
+            notes: "",
+            suspect: "",
+            mission: "",
+            clues: [],
+            ts: firebase.firestore.FieldValue.serverTimestamp()
+        });
 
-    const batch = db.batch();
+        batch.set(getPublicRef('profiles').doc(uid), {
+            name: name
+        });
 
-    batch.set(getUsersRef().doc(uid), {
-        name: name,
-        role: "joueur",
-        notes: "",
-        suspect: "",
-        mission: "",
-        clues: [],
-        ts: firebase.firestore.FieldValue.serverTimestamp()
-    });
+        console.log("3 - Envoi du batch");
 
-    batch.set(getPublicRef('profiles').doc(uid), {
-        name: name
-    });
+        await batch.commit();
 
-    console.log("3 - Envoi du batch");
+        console.log("4 - Documents Firestore créés");
 
-    await batch.commit();
+        showNotification(
+            "Inscription réussie",
+            "Bienvenue dans le réseau des agents.",
+            "green"
+        );
 
-    console.log("4 - Documents Firestore créés");
-
-} catch (err) {
-    console.error("ERREUR DÉTAILLÉE :", err.code, err.message);
-}
+    } catch (err) {
+        console.error("Erreur inscription :", err.code, err.message);
+        alert("Erreur lors de l'inscription : " + err.message);
+    }
+});
 
 
         document.getElementById('logout-btn').addEventListener('click', logout);
