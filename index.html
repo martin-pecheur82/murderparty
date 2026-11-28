@@ -997,6 +997,9 @@
         let profileData = null;
         let cachedUsers = [];
         let allMessages = [];
+        let sentSnapCache = [];      // messages envoyés (flux temps réel)
+        let receivedSnapCache = [];  // messages reçus (flux temps réel)
+        let unsubMessages = [];      // handles pour stopper les listeners
         let timerVal = 3600;
         let timerRunning = false;
         let lastAlertTs = Date.now();
@@ -1798,6 +1801,11 @@ function sendImageBroadcast() {
         function logout() {
             if (confirm("Êtes-vous sûr de vouloir quitter la session ?")) {
                 stopQRScanner();
+                unsubMessages.forEach(fn => fn());
+                unsubMessages = [];
+                sentSnapCache = [];
+                receivedSnapCache = [];
+                allMessages = [];
                 auth.signOut().then(() => {
                     document.getElementById('auth-screen').classList.remove('hidden');
                     document.getElementById('main-app').classList.add('hidden');
@@ -1932,9 +1940,45 @@ function sendImageBroadcast() {
                 }
             });
 
-            // Messages
-            getPublicRef('messages').onSnapshot(snap => {
-                allMessages = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.ts - b.ts);
+           // Messages : chaque agent n'écoute QUE ses messages (envoyés + reçus).
+// L'admin écoute tout (vue QG, autorisée par isAdmin() dans les règles).
+function mergeMessageSnapshots() {
+    const seen = new Set();
+    const merged = [];
+    [...sentSnapCache, ...receivedSnapCache].forEach(d => {
+        if (!seen.has(d.id)) { seen.add(d.id); merged.push(d); }
+    });
+    allMessages = merged.sort((a, b) => a.ts - b.ts);
+
+    allMessages.forEach(m => {
+        if (m.ts > lastMsgTs && m.senderId !== currentUser.uid && m.target === currentUser.uid) {
+            playSound('msg');
+            showNotification(`NOUVEAU MESSAGE DE ${(m.senderName || "Agent").toUpperCase()}`,
+                (m.text || "").substring(0, 30) + "...", 'blue', m.senderId);
+            if (currentTab !== 'game') document.getElementById('dot-game').style.display = 'block';
+            lastMsgTs = m.ts;
+        }
+    });
+    renderMessages();
+}
+
+const msgsRef = getPublicRef('messages');
+if (unsubMessages.length) unsubMessages.forEach(fn => fn());
+unsubMessages = [];
+
+if (isAdmin) {
+    unsubMessages.push(msgsRef.onSnapshot(snap => {
+        sentSnapCache = receivedSnapCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        mergeMessageSnapshots();
+    }, err => console.error('Erreur messages :', err.code)));
+} else {
+    unsubMessages.push(msgsRef.where('senderId', '==', currentUser.uid)
+        .onSnapshot(snap => { sentSnapCache = snap.docs.map(d => ({ id: d.id, ...d.data() })); mergeMessageSnapshots(); },
+            err => console.error('Erreur messages :', err.code)));
+    unsubMessages.push(msgsRef.where('target', '==', currentUser.uid)
+        .onSnapshot(snap => { receivedSnapCache = snap.docs.map(d => ({ id: d.id, ...d.data() })); mergeMessageSnapshots(); },
+            err => console.error('Erreur messages :', err.code)));
+}
 
                 // Vérifier les nouveaux messages privés non lus
                 allMessages.forEach(m => {
@@ -1956,23 +2000,28 @@ function sendImageBroadcast() {
                 renderMessages();
             });
 
-            // Utilisateurs
-            getUsersRef().onSnapshot(snap => {
-                cachedUsers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                if (isAdmin) updateAdminUI(cachedUsers);
-
-                const chatToSelect = document.getElementById('chat-to');
-                const currentVal = chatToSelect.value;
-                chatToSelect.innerHTML = '<option value="">-- Sélectionner --</option>' +
-                    cachedUsers.filter(u => u.id !== currentUser.uid).map(u => `<option value="${u.id}">${(u.name || "Agent").toUpperCase()}</option>`).join('');
-
-                if (currentVal && cachedUsers.some(o => o.id === currentVal)) {
-                    chatToSelect.value = currentVal;
-                }
-                renderMessages();
-                updateShareClueToOptions();
+// Utilisateurs : via les PROFILS PUBLICS (les dossiers privés ne sont plus lisibles)
+getPublicRef('profiles').onSnapshot(snap => {
+    cachedUsers = snap.docs.map(d => ({ id: d.id, name: d.data().name }));
+    if (isAdmin) {
+        // L'admin voit en plus les dossiers complets (autorisé par les règles)
+        getUsersRef().get().then(snapFull => {
+            snapFull.docs.forEach(d => {
+                const u = cachedUsers.find(x => x.id === d.id);
+                if (u) Object.assign(u, d.data());
             });
-
+            updateAdminUI(cachedUsers);
+        });
+    }
+    const chatToSelect = document.getElementById('chat-to');
+    const currentVal = chatToSelect.value;
+    chatToSelect.innerHTML = '<option value="">-- Sélectionner --</option>' +
+        cachedUsers.filter(u => u.id !== currentUser.uid)
+            .map(u => `<option value="${u.id}">${(u.name || "Agent").toUpperCase()}</option>`).join('');
+    if (currentVal && cachedUsers.some(o => o.id === currentVal)) chatToSelect.value = currentVal;
+    renderMessages();
+    updateShareClueToOptions();
+});
             // Phase de jeu
             getPublicRef('game').doc('status').onSnapshot(doc => {
                 const phase = doc.data()?.phase || 'none';
@@ -2130,15 +2179,14 @@ function sendImageBroadcast() {
             if (!name || !email || !password) return alert("Veuillez remplir tous les champs.");
             auth.createUserWithEmailAndPassword(email, password).then(cred => {
                 getUsersRef().doc(cred.user.uid).set({
-                    name: name,
-                    role: cred.user.uid === ADMIN_UID ? "admin" : "joueur",
-                    notes: '',
-                    suspect: '',
-                    mission: '',
-                    clues: [],
-                    ts: Date.now()
-                });
-            }).catch(() => alert("Erreur lors de l'inscription."));
+auth.createUserWithEmailAndPassword(email, password).then(cred => {
+    getUsersRef().doc(cred.user.uid).set({
+        name: name, role: "joueur", notes: '', suspect: '',
+        mission: '', clues: [], ts: Date.now()
+    });
+    // Profil public : le seul endroit où les autres agents voient votre nom
+    getPublicRef('profiles').doc(cred.user.uid).set({ name: name });
+}).catch(() => alert("Erreur lors de l'inscription."));
         });
         document.getElementById('logout-btn').addEventListener('click', logout);
         document.getElementById('chat-msg').addEventListener('keydown', e => {
